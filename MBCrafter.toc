@@ -1,0 +1,15 @@
+## Interface: 30300
+## Title: MBCrafter
+## Title-frFR: MBCrafter - Artisanat des bots
+## Notes: Group window and crafting UI for Playerbots (requires MultiBot Chatless + mod-multibot-bridge).
+## Notes-frFR: Fenetre de groupe et interface d'artisanat pour les bots (necessite MultiBot Chatless + mod-multibot-bridge).
+## Author: you
+## Version: 0.1.0
+## Dependencies: MultiBot
+## SavedVariables: MBCrafterDB
+
+Core.lua
+Bridge.lua
+Roster.lua
+Craft.lua
+UI.lua
