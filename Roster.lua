@@ -100,6 +100,28 @@ function Roster.Refresh()
   if ns.OnRosterChanged then ns.OnRosterChanged() end
 end
 
+-- Cheap poll used while the window is open: update online / dead / level of
+-- the EXISTING member records instead of rebuilding them. Returns
+-- (changed, stale): stale = a unit token no longer points at the same player
+-- (roster shifted) and a full rebuild is needed.
+function Roster.RefreshStates()
+  local changed, stale = false, false
+  for _, m in ipairs(Roster.all) do
+    if UnitName(m.unit) ~= m.name then
+      stale = true
+    else
+      local online = UnitIsConnected(m.unit) and true or false
+      local dead = UnitIsDeadOrGhost(m.unit) and true or false
+      local level = UnitLevel(m.unit) or m.level
+      if online ~= m.online or dead ~= m.dead or level ~= m.level then
+        m.online, m.dead, m.level = online, dead, level
+        changed = true
+      end
+    end
+  end
+  return changed, stale
+end
+
 function Roster.Find(name)
   for _, m in ipairs(Roster.members) do
     if lower(m.name) == lower(name) then return m end
@@ -113,9 +135,20 @@ function Roster.GetLayout()
   return (Roster.total <= 5) and "party" or "raid"
 end
 
+-- Money / bag occupancy of every bot of the group: one request, throttled.
+local lastStatsRequest = -100
+function Roster.EnsureStats(force)
+  if Roster.GetLayout() ~= "party" then return end
+  local now = GetTime()
+  if not force and now - lastStatsRequest < 15 then return end
+  lastStatsRequest = now
+  Bridge.RequestStats()
+end
+
 -- Ask the skill list of visible bots (detailed layout only, to stay light).
 function Roster.EnsureSkills()
   if Roster.GetLayout() ~= "party" then return end
+  Roster.EnsureStats()
   for i, m in ipairs(Roster.members) do
     if i > 5 then break end
     if m.online and not Bridge.GetCachedProfessions(m.name) then
@@ -226,6 +259,11 @@ function Roster.CreateView(parent)
     card.sub = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     card.sub:SetPoint("TOPLEFT", card.name, "BOTTOMLEFT", 0, -3)
     card.sub:SetJustifyH("LEFT")
+
+    -- money + bag occupancy (detailed layout only)
+    card.money = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    card.money:SetPoint("TOPLEFT", card.sub, "BOTTOMLEFT", 0, -2)
+    card.money:SetJustifyH("LEFT")
 
     card.profs = {}
     for p = 1, 2 do
@@ -343,6 +381,16 @@ function Roster.CreateView(parent)
           card.name:SetTextColor(r, g, b)
           card.sub:SetText(string.format(L.LEVEL, m.level or 0) .. "  " .. (m.class or "") .. "  " .. stateText(m))
 
+          local st = m.online and Bridge.GetStats(m.name) or nil
+          if st then
+            local used, total = st.bagUsed or 0, st.bagTotal or 0
+            local color = (total > 0 and used / total >= 0.9) and "|cffff6060" or "|cffaaaaaa"
+            card.money:SetText(ns.FormatMoney(st.gold, st.silver, st.copper) .. "   "
+              .. color .. string.format(L.ROSTER_BAGS, used, total) .. "|r")
+          else
+            card.money:SetText("")
+          end
+
           local profs = Bridge.GetCachedProfessions(m.name)
           local shown = 0
           if profs then
@@ -424,8 +472,8 @@ function Roster.CreateView(parent)
   -- cheap refresh for online / dead status
   function view:Live()
     if not self:IsVisible() then return end
-    Roster.Rebuild()
-    self:Render()
+    local changed, stale = Roster.RefreshStates()
+    if stale then Roster.QueueRebuild() elseif changed then self:Render() end
   end
 
   return view

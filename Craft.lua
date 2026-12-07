@@ -45,7 +45,6 @@ Craft.collapsed = {}      -- skillId..":"..group -> true
 Craft.display = {}        -- flattened rows (headers + recipes) shown in the list
 Craft.filterListsDirty = true
 Craft.jobs = {}           -- lower(bot) -> running craft job
-Craft.buying = {}         -- lower(bot) -> true while purchases are running
 Craft.statusByBot = {}    -- lower(bot) -> last status line
 
 local function notify()
@@ -83,7 +82,7 @@ local function decorate(raw, skillId)
       spellId = r.spellId, itemId = r.itemId, skillId = r.skillId or skillId,
       difficulty = (r.difficulty and r.difficulty ~= "") and r.difficulty or "gray",
       craftable = r.craftable or 0, materials = {},
-      spellName = name, display = name, spellIcon = icon, castTime = cast,
+      spellName = name, display = name, lname = lower(name), spellIcon = icon, castTime = cast,
       resolved = false,
     }
     for _, m in ipairs(r.materials or {}) do
@@ -115,6 +114,7 @@ local function enrich(r)
 
   r.resolved = true
   r.display = name
+  r.lname = lower(name)
   r.itemIcon = tex
   r.quality = quality
   if itemSubType and itemSubType ~= "" then r.subclass = itemSubType else r.subclass = itemType end
@@ -180,7 +180,7 @@ function Craft.ApplyFilters()
   for _, r in ipairs(Craft.recipes) do
     local ok = f.diff[r.difficulty] ~= false
     if ok and f.craftable and (r.craftable or 0) <= 0 then ok = false end
-    if ok and text ~= "" and not string.find(lower(r.display), text, 1, true) then ok = false end
+    if ok and text ~= "" and not string.find(r.lname, text, 1, true) then ok = false end
     if ok and f.sub ~= "" and r.subclass ~= f.sub then ok = false end
     if ok and f.slot ~= "" and r.slot ~= f.slot then ok = false end
     if ok then
@@ -440,7 +440,7 @@ function Craft.StartCraft(r, qty)
   local bot = Craft.bot
   if not bot or not r then return end
   local key = lower(bot)
-  if Craft.jobs[key] or Craft.buying[key] then return end
+  if Craft.jobs[key] then return end
   if not r.spellId or r.spellId <= 0 then return end
 
   local possible = r.craftable or 0
@@ -455,7 +455,7 @@ function Craft.StartCraft(r, qty)
     firstMat = first and { itemId = first.itemId, required = first.required, available = first.available } or nil,
   }
   Craft.jobs[key] = job
-  setStatus(bot, string.format(L.CRAFTING_PROGRESS, 0, qty))
+  setStatus(bot, "")      -- clear the previous result; the progress bar shows the progress
   step(job)
 end
 
@@ -474,7 +474,7 @@ function Craft.StopCraft()
 end
 
 ------------------------------------------------------------------------
--- Buy missing reagents ("acheter" of MultiBot, scaled to the quantity)
+-- Buy missing reagents (same request as MultiBot's "Buy" button, scaled to the quantity)
 ------------------------------------------------------------------------
 function Craft.MissingFor(r, qty)
   local needs = {}
@@ -488,55 +488,34 @@ end
 function Craft.BuyMissing(r, qty)
   local bot = Craft.bot
   if not bot or not r then return end
-  local key = lower(bot)
-  if Craft.jobs[key] or Craft.buying[key] then return end
 
-  -- split any need > 1000 (server limit per request)
-  local queue = {}
+  -- Exactly what MultiBot's "Buy" button does for a recipe: one BUY_ITEM
+  -- request per missing reagent, all sent at once, no waiting, nothing locked.
+  -- (The only difference: the missing amount is computed for the chosen
+  -- quantity instead of a single craft.)
+  local sent, total = 0, 0
   for _, n in ipairs(Craft.MissingFor(r, qty)) do
     local left = n.count
-    while left > 0 do
-      local c = math.min(left, 1000)
-      queue[#queue + 1] = { itemId = n.itemId, count = c }
-      left = left - c
+    while left > 0 do                      -- server limit: 1000 per request
+      local chunk = math.min(left, 1000)
+      total = total + 1
+      if Bridge.RequestBuy(bot, n.itemId, chunk) then sent = sent + 1 end
+      left = left - chunk
     end
   end
-  if #queue == 0 then setStatus(bot, L.BUY_NOTHING) return end
 
-  Craft.buying[key] = true
-  setStatus(bot, L.BUY_PENDING)
-  local lines, i = {}, 0
-  local skillId = Craft.skillId
+  if total == 0 then setStatus(bot, L.BUY_NOTHING) return end
+  setStatus(bot, sent > 0 and L.BUY_REQUESTED or L.BUY_REQUEST_FAILED)
+  if sent == 0 then return end
 
-  local function done()
-    Craft.buying[key] = nil
-    setStatus(bot, table.concat(lines, "\n"))
-    ns.After(0.8, function()
-      if lower(Craft.bot or "") == key and Craft.skillId == skillId then
-        Craft.LoadRecipes(bot, skillId)
-      end
+  -- refresh the reagent counts once the bot had time to buy
+  local key, skillId = lower(bot), Craft.skillId
+  ns.After(1.5, function()
+    if lower(Craft.bot or "") ~= key or Craft.skillId ~= skillId then return end
+    Craft.LoadRecipes(bot, skillId, function()
+      if Craft.statusByBot[key] == L.BUY_REQUESTED then setStatus(bot, "") end
     end)
-  end
-
-  local function nextBuy()
-    i = i + 1
-    local n = queue[i]
-    if not n then return done() end
-    local itemName = (ns.ItemInfo(n.itemId))
-    Bridge.Buy(bot, n.itemId, n.count, function(result, reason, moved)
-      if moved > 0 then
-        local line = "|cff40ff40" .. string.format(L.BUY_OK, moved, itemName) .. "|r"
-        if moved < n.count and reason and reason ~= "" then
-          line = line .. " |cffffaa33(" .. ns.ReasonText(reason) .. ")|r"
-        end
-        lines[#lines + 1] = line
-      else
-        lines[#lines + 1] = "|cffff6060" .. itemName .. ": " .. ns.ReasonText(reason) .. "|r"
-      end
-      ns.After(0.3, nextBuy)
-    end)
-  end
-  nextBuy()
+  end)
 end
 
 ------------------------------------------------------------------------
@@ -908,7 +887,7 @@ function Craft.CreateView(parent)
 
   -- quantity row
   d.qtyLabel = d:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  d.qtyLabel:SetPoint("BOTTOMLEFT", d, "BOTTOMLEFT", 10, 118)
+  d.qtyLabel:SetPoint("BOTTOMLEFT", d, "BOTTOMLEFT", 10, 74)
   d.qtyLabel:SetText(L.QTY)
 
   d.minus = CreateFrame("Button", nil, d, "UIPanelButtonTemplate")
@@ -955,7 +934,7 @@ function Craft.CreateView(parent)
   -- action buttons
   d.craftBtn = CreateFrame("Button", nil, d, "UIPanelButtonTemplate")
   ns.Size(d.craftBtn, 104, 24)
-  d.craftBtn:SetPoint("BOTTOMLEFT", d, "BOTTOMLEFT", 10, 88)
+  d.craftBtn:SetPoint("BOTTOMLEFT", d, "BOTTOMLEFT", 10, 38)
   d.craftBtn:SetScript("OnClick", function()
     if Craft.selected then Craft.StartCraft(Craft.selected, Craft.qty) end
   end)
@@ -977,7 +956,7 @@ function Craft.CreateView(parent)
 
   d.buyBtn = CreateFrame("Button", nil, d, "UIPanelButtonTemplate")
   ns.Size(d.buyBtn, 150, 24)
-  d.buyBtn:SetPoint("BOTTOMLEFT", d, "BOTTOMLEFT", 10, 60)
+  d.buyBtn:SetPoint("BOTTOMLEFT", d, "BOTTOMLEFT", 10, 8)
   d.buyBtn:SetText(L.BUY_MISSING)
   d.buyBtn:SetScript("OnClick", function()
     if Craft.selected then Craft.BuyMissing(Craft.selected, Craft.qty) end
@@ -990,14 +969,17 @@ function Craft.CreateView(parent)
   end)
   d.buyBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
+  -- Activity zone (above the controls): progress bar only while crafting, then
+  -- the result / purchase message. Nothing is drawn when idle.
   d.progress = CreateFrame("StatusBar", nil, d)
   d.progress:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
   d.progress:SetStatusBarColor(0.9, 0.7, 0.1)
-  d.progress:SetPoint("BOTTOMLEFT", d, "BOTTOMLEFT", 10, 40)
-  d.progress:SetPoint("BOTTOMRIGHT", d, "BOTTOMRIGHT", -10, 40)
+  d.progress:SetPoint("BOTTOMLEFT", d, "BOTTOMLEFT", 10, 132)
+  d.progress:SetPoint("BOTTOMRIGHT", d, "BOTTOMRIGHT", -10, 132)
   d.progress:SetHeight(14)
   d.progress:SetMinMaxValues(0, 1)
   d.progress:SetValue(0)
+  d.progress:Hide()
   local pbg = d.progress:CreateTexture(nil, "BACKGROUND")
   pbg:SetAllPoints()
   pbg:SetTexture(0, 0, 0, 0.6)
@@ -1135,7 +1117,7 @@ function Craft.CreateView(parent)
     dd.name:SetText(r.display)
     local qc = r.quality and ITEM_QUALITY_COLORS[r.quality]
     if qc then dd.name:SetTextColor(qc.r, qc.g, qc.b) else dd.name:SetTextColor(1, 0.82, 0) end
-    dd.diff:SetText(L["DIFF_" .. r.difficulty] or "")
+    dd.diff:SetText(ns.T("DIFF_" .. r.difficulty, ""))
     dd.diff:SetTextColor(c.r, c.g, c.b)
     local cat = r.subclass or ""
     if r.slot and r.slot ~= r.subclass then cat = cat .. (cat ~= "" and " - " or "") .. r.slot end
@@ -1173,7 +1155,7 @@ function Craft.CreateView(parent)
     local craftable = r.craftable or 0
     dd.craftable:SetText(string.format(L.CRAFTABLE, craftable))
 
-    local busy = job ~= nil or Craft.buying[key]
+    local busy = job ~= nil
     local canCraft = craftable > 0 and not busy and (r.spellId or 0) > 0
     dd.craftBtn:SetText(string.format(L.CRAFT_N, math.min(qty, math.max(craftable, 1))))
     ns.SetEnabled(dd.craftBtn, canCraft)
@@ -1186,13 +1168,12 @@ function Craft.CreateView(parent)
     if job then ns.SetEnabled(dd.stopBtn, not job.stopped) end
 
     if job then
+      dd.progress:Show()
       dd.progress:SetMinMaxValues(0, math.max(1, job.total))
       dd.progress:SetValue(job.done)
       dd.progressText:SetText(string.format(L.CRAFTING_PROGRESS, job.done, job.total))
     else
-      dd.progress:SetMinMaxValues(0, 1)
-      dd.progress:SetValue(0)
-      dd.progressText:SetText("")
+      dd.progress:Hide()
     end
     dd.status:SetText(Craft.statusByBot[key] or "")
   end

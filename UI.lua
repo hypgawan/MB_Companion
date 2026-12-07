@@ -6,6 +6,7 @@ local L = ns.L
 local Bridge = ns.Bridge
 local Roster = ns.Roster
 local Craft = ns.Craft
+local Inventory = ns.Inventory
 local lower = ns.lower
 
 local UI = {}
@@ -13,7 +14,7 @@ ns.UI = UI
 
 ns.selectedBot = nil
 
-local WIDTH, HEIGHT = 720, 520
+local WIDTH, HEIGHT = 760, 520
 
 local function panelBackdrop(frame)
   frame:SetBackdrop({
@@ -114,10 +115,13 @@ function UI.Create()
   f.rosterView = Roster.CreateView(content)
   f.craftView = Craft.CreateView(content)
   f.craftView:Hide()
+  f.inventoryView = ns.InventoryView.CreateView(content)
+  f.inventoryView:Hide()
 
   -- tabs
   f.tabGroup = makeTab(f, 1, "Interface\\Icons\\INV_Misc_GroupLooking", L.TAB_GROUP)
   f.tabCraft = makeTab(f, 2, "Interface\\Icons\\Trade_Engineering", L.TAB_CRAFT)
+  f.tabInv = makeTab(f, 3, "Interface\\Icons\\INV_Misc_Bag_08", L.TAB_INVENTORY)
 
   f.tabGroup:SetScript("OnClick", function() UI.ShowTab("group") end)
   f.tabCraft:SetScript("OnClick", function()
@@ -137,18 +141,36 @@ function UI.Create()
   end)
   f.tabCraft:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
+  f.tabInv:SetScript("OnClick", function()
+    if ns.selectedBot then
+      UI.ShowTab("inventory")
+    else
+      UIErrorsFrame:AddMessage(L.TAB_CRAFT_DISABLED, 1, 0.3, 0.3)
+    end
+  end)
+  f.tabInv:SetScript("OnEnter", function(self)
+    if not self.enabled then
+      GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+      GameTooltip:AddLine(L.TAB_INVENTORY, 1, 1, 1)
+      GameTooltip:AddLine(L.TAB_CRAFT_DISABLED, 1, 0.4, 0.4)
+      GameTooltip:Show()
+    end
+  end)
+  f.tabInv:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
   -- live refresh of the roster (hp/power) + retry of unverified members
   local acc, accVerify = 0, 0
   f:SetScript("OnUpdate", function(self, elapsed)
     acc = acc + elapsed
     accVerify = accVerify + elapsed
-    if acc >= 0.5 then
+    if acc >= 2 then   -- online / dead status only; see Roster.RefreshStates
       acc = 0
       if self.rosterView:IsVisible() then self.rosterView:Live() end
     end
     if accVerify >= 8 then
       accVerify = 0
       if Roster.pending > 0 then Roster.Refresh() end
+      if self.rosterView:IsVisible() then Roster.EnsureStats() end   -- throttled to 15 s
     end
   end)
 
@@ -168,23 +190,30 @@ function UI.UpdateTabs()
   local f = UI.frame
   if not f then return end
   f.tabCraft.enabled = ns.selectedBot ~= nil
+  f.tabInv.enabled = ns.selectedBot ~= nil
   f.tabGroup.enabled = true
   f.tabGroup.active = f.rosterView:IsShown()
   f.tabCraft.active = f.craftView:IsShown()
+  f.tabInv.active = f.inventoryView:IsShown()
   paintTab(f.tabGroup)
   paintTab(f.tabCraft)
+  paintTab(f.tabInv)
 end
 
 function UI.ShowTab(which, silent)
   local f = UI.frame
   if not f then return end
-  if which == "craft" and not ns.selectedBot then which = "group" end
+  if (which == "craft" or which == "inventory") and not ns.selectedBot then which = "group" end
+  f.rosterView:Hide()
+  f.craftView:Hide()
+  f.inventoryView:Hide()
   if which == "craft" then
-    f.rosterView:Hide()
     f.craftView:Show()
     Craft.Open(ns.selectedBot, nil)
+  elseif which == "inventory" then
+    f.inventoryView:Show()
+    Inventory.Open(ns.selectedBot)
   else
-    f.craftView:Hide()
     f.rosterView:Show()
     f.rosterView:Update()
     if not silent then Roster.EnsureSkills() end
@@ -216,9 +245,23 @@ function ns.OpenCraft(name, skillId)
   local f = UI.Create()
   if not f:IsShown() then f:Show() end
   f.rosterView:Hide()
+  f.inventoryView:Hide()
   f.craftView:Show()
   Craft.Open(name, skillId)
   UI.UpdateTabs()
+end
+
+function ns.OpenInventory(name)
+  ns.selectedBot = name
+  local f = UI.Create()
+  if not f:IsShown() then f:Show() end
+  UI.ShowTab("inventory")
+end
+
+-- A STATS packet (money / bags) arrived for some bot.
+function ns.OnStatsChanged()
+  local f = UI.frame
+  if f and f.rosterView:IsVisible() then f.rosterView:Render() end
 end
 
 -- Called by Roster whenever the member list changed.
@@ -228,8 +271,9 @@ function ns.OnRosterChanged()
 
   if ns.selectedBot and not Roster.Find(ns.selectedBot) then
     ns.selectedBot = nil
-    if f.craftView:IsShown() then
+    if f.craftView:IsShown() or f.inventoryView:IsShown() then
       f.craftView:Hide()
+      f.inventoryView:Hide()
       f.rosterView:Show()
     end
   end
@@ -285,7 +329,7 @@ function UI.CreateButton()
     if self.dragging then return end
     if button == "RightButton" then
       ns.db.button.locked = not ns.db.button.locked
-      ns.Print(ns.db.button.locked and "button locked" or "button unlocked")
+      ns.Print(ns.db.button.locked and L.BUTTON_LOCKED or L.BUTTON_UNLOCKED)
       return
     end
     UI.Toggle()
