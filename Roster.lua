@@ -127,9 +127,9 @@ function Roster.EnsureSkills()
 end
 
 ------------------------------------------------------------------------
--- View
+-- View: pure selection page (no health / mana, only who the bot is)
 ------------------------------------------------------------------------
-local CARD_H, CARD_COUNT = 76, 5
+local CARD_H, CARD_COUNT = 58, 6
 local ROW_H,  ROW_COUNT  = 24, 15
 
 local function classColor(classFile)
@@ -148,21 +148,6 @@ local function setClassIcon(tex, classFile)
   end
 end
 
-local function newBar(parent, r, g, b)
-  local bar = CreateFrame("StatusBar", nil, parent)
-  bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
-  bar:SetStatusBarColor(r, g, b)
-  bar:SetMinMaxValues(0, 1)
-  bar:SetValue(1)
-  local bg = bar:CreateTexture(nil, "BACKGROUND")
-  bg:SetAllPoints()
-  bg:SetTexture(0, 0, 0, 0.55)
-  bar.bg = bg
-  bar.text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  bar.text:SetPoint("CENTER")
-  return bar
-end
-
 local function selectedHighlight(row)
   local sel = row:CreateTexture(nil, "BACKGROUND")
   sel:SetAllPoints()
@@ -174,45 +159,18 @@ local function selectedHighlight(row)
   hl:SetTexture(1, 1, 1, 0.08)
 end
 
-local function updateHp(bar, unit, online)
-  if not online or not UnitExists(unit) then
-    bar:SetMinMaxValues(0, 1); bar:SetValue(0); bar.text:SetText("")
-    return
-  end
-  local cur, max = UnitHealth(unit), UnitHealthMax(unit)
-  if not max or max <= 0 then max = 1 end
-  bar:SetMinMaxValues(0, max)
-  bar:SetValue(cur or 0)
-  local pct = (cur or 0) / max
-  bar:SetStatusBarColor(1 - pct * 0.8, 0.2 + pct * 0.6, 0.15)
-  bar.text:SetText(string.format("%d / %d", cur or 0, max))
-end
-
-local function updatePower(bar, unit, online)
-  if not online or not UnitExists(unit) then
-    bar:SetMinMaxValues(0, 1); bar:SetValue(0); bar.text:SetText("")
-    return
-  end
-  local ptype = UnitPowerType(unit)
-  local color = PowerBarColor and PowerBarColor[ptype]
-  if color then bar:SetStatusBarColor(color.r, color.g, color.b) end
-  local cur, max = UnitPower(unit), UnitPowerMax(unit)
-  if not max or max <= 0 then
-    bar:SetMinMaxValues(0, 1); bar:SetValue(0); bar.text:SetText("")
-    return
-  end
-  bar:SetMinMaxValues(0, max)
-  bar:SetValue(cur or 0)
-  bar.text:SetText(string.format("%d / %d", cur or 0, max))
+local function stateText(m)
+  if not m.online then return "|cff888888" .. L.OFFLINE .. "|r" end
+  if m.dead then return "|cffff4040" .. L.DEAD .. "|r" end
+  return ""
 end
 
 function Roster.CreateView(parent)
   local view = CreateFrame("Frame", nil, parent)
   view:SetAllPoints()
 
-  -- header (layout switch + status)
   view.layoutBtn = CreateFrame("Button", nil, view, "UIPanelButtonTemplate")
-  ns.Size(view.layoutBtn, 150, 22)
+  ns.Size(view.layoutBtn, 170, 22)
   view.layoutBtn:SetPoint("TOPRIGHT", view, "TOPRIGHT", -4, -2)
   view.layoutBtn:SetScript("OnClick", function()
     local order = { auto = "party", party = "raid", raid = "auto" }
@@ -230,7 +188,6 @@ function Roster.CreateView(parent)
   view.empty:SetPoint("CENTER", view, "CENTER", 0, 0)
   view.empty:Hide()
 
-  -- scroll
   local scroll = CreateFrame("ScrollFrame", "MBCrafterRosterScroll", view, "FauxScrollFrameTemplate")
   scroll:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -30)
   scroll:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 2)
@@ -241,7 +198,7 @@ function Roster.CreateView(parent)
   list:SetPoint("BOTTOMRIGHT", scroll, "BOTTOMRIGHT", 0, 0)
   view.list = list
 
-  ---------------------------------------------------------------- cards
+  ---------------------------------------------------------------- cards (party layout)
   view.cards = {}
   for i = 1, CARD_COUNT do
     local card = CreateFrame("Button", nil, list)
@@ -259,31 +216,24 @@ function Roster.CreateView(parent)
     selectedHighlight(card)
 
     card.icon = card:CreateTexture(nil, "ARTWORK")
-    ns.Size(card.icon, 40, 40)
+    ns.Size(card.icon, 38, 38)
     card.icon:SetPoint("LEFT", card, "LEFT", 8, 0)
 
     card.name = card:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    card.name:SetPoint("TOPLEFT", card.icon, "TOPRIGHT", 8, -1)
+    card.name:SetPoint("TOPLEFT", card.icon, "TOPRIGHT", 10, -2)
     card.name:SetJustifyH("LEFT")
 
     card.sub = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    card.sub:SetPoint("TOPLEFT", card.name, "BOTTOMLEFT", 0, -2)
+    card.sub:SetPoint("TOPLEFT", card.name, "BOTTOMLEFT", 0, -3)
     card.sub:SetJustifyH("LEFT")
-
-    card.hp = newBar(card, 0.2, 0.8, 0.2)
-    ns.Size(card.hp, 170, 12)
-    card.hp:SetPoint("TOPLEFT", card.sub, "BOTTOMLEFT", 0, -3)
-    card.mp = newBar(card, 0.2, 0.3, 1.0)
-    ns.Size(card.mp, 170, 9)
-    card.mp:SetPoint("TOPLEFT", card.hp, "BOTTOMLEFT", 0, -1)
 
     card.profs = {}
     for p = 1, 2 do
       local chip = CreateFrame("Button", nil, card)
-      ns.Size(chip, 150, 26)
-      chip:SetPoint("TOPRIGHT", card, "TOPRIGHT", -8, -8 - (p - 1) * 30)
+      ns.Size(chip, 170, 20)
+      chip:SetPoint("TOPRIGHT", card, "TOPRIGHT", -8, -6 - (p - 1) * 22)
       chip.icon = chip:CreateTexture(nil, "ARTWORK")
-      ns.Size(chip.icon, 24, 24)
+      ns.Size(chip.icon, 18, 18)
       chip.icon:SetPoint("LEFT", chip, "LEFT", 0, 0)
       chip.text = chip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
       chip.text:SetPoint("LEFT", chip.icon, "RIGHT", 4, 0)
@@ -320,7 +270,7 @@ function Roster.CreateView(parent)
     view.cards[i] = card
   end
 
-  ---------------------------------------------------------------- rows
+  ---------------------------------------------------------------- rows (raid layout)
   view.rows = {}
   for i = 1, ROW_COUNT do
     local row = CreateFrame("Button", nil, list)
@@ -335,26 +285,21 @@ function Roster.CreateView(parent)
 
     row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     row.name:SetPoint("LEFT", row.icon, "RIGHT", 6, 0)
-    row.name:SetWidth(130)
+    row.name:SetWidth(150)
     row.name:SetJustifyH("LEFT")
 
     row.level = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    row.level:SetPoint("LEFT", row.name, "RIGHT", 4, 0)
-    row.level:SetWidth(50)
+    row.level:SetPoint("LEFT", row.name, "RIGHT", 6, 0)
+    row.level:SetWidth(60)
     row.level:SetJustifyH("LEFT")
 
-    row.group = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    row.group:SetPoint("RIGHT", row, "RIGHT", -6, 0)
-    row.group:SetWidth(30)
-    row.group:SetJustifyH("RIGHT")
-
-    row.hp = newBar(row, 0.2, 0.8, 0.2)
-    row.hp:SetHeight(10)
-    row.hp:SetPoint("LEFT", row.level, "RIGHT", 4, 0)
-    row.hp:SetPoint("RIGHT", row.group, "LEFT", -6, 0)
-
     row.state = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    row.state:SetPoint("CENTER", row.hp, "CENTER", 0, 0)
+    row.state:SetPoint("LEFT", row.level, "RIGHT", 6, 0)
+    row.state:SetJustifyH("LEFT")
+
+    row.group = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    row.group:SetPoint("RIGHT", row, "RIGHT", -8, 0)
+    row.group:SetJustifyH("RIGHT")
 
     row:SetScript("OnClick", function(self)
       if self.member then ns.SelectBot(self.member.name) end
@@ -366,13 +311,9 @@ function Roster.CreateView(parent)
     view.rows[i] = row
   end
 
-  ---------------------------------------------------------------- update
-  local function onScroll()
-    view:Render()
-  end
   scroll:SetScript("OnVerticalScroll", function(self, offset)
     local h = (view.layout == "party") and CARD_H or ROW_H
-    FauxScrollFrame_OnVerticalScroll(self, offset, h, onScroll)
+    FauxScrollFrame_OnVerticalScroll(self, offset, h, function() view:Render() end)
   end)
 
   function view:Render()
@@ -396,16 +337,11 @@ function Roster.CreateView(parent)
         if m then
           card.member = m
           setClassIcon(card.icon, m.classFile)
+          card.icon:SetDesaturated(not m.online)
           local r, g, b = classColor(m.classFile)
           card.name:SetText(m.name)
           card.name:SetTextColor(r, g, b)
-          local tags = string.format(L.LEVEL, m.level or 0) .. "  " .. (m.class or "")
-          if not m.online then tags = tags .. "  |cff888888" .. L.OFFLINE .. "|r"
-          elseif m.dead then tags = tags .. "  |cffff4040" .. L.DEAD .. "|r" end
-          card.sub:SetText(tags)
-          updateHp(card.hp, m.unit, m.online)
-          updatePower(card.mp, m.unit, m.online)
-          card.icon:SetDesaturated(not m.online)
+          card.sub:SetText(string.format(L.LEVEL, m.level or 0) .. "  " .. (m.class or "") .. "  " .. stateText(m))
 
           local profs = Bridge.GetCachedProfessions(m.name)
           local shown = 0
@@ -425,12 +361,6 @@ function Roster.CreateView(parent)
             card.profs[p].skill = nil
             card.profs[p]:Hide()
           end
-          if shown == 0 and m.online and not profs then
-            card.profs[1].skill = nil
-            card.profs[1].icon:SetTexture(nil)
-            card.profs[1].text:SetText("|cff888888" .. L.NO_PROF .. "|r")
-            card.profs[1]:Show()
-          end
 
           local isSel = selected and lower(m.name) == selected
           ns.SetShown(card.sel, isSel)
@@ -448,17 +378,13 @@ function Roster.CreateView(parent)
         if m then
           row.member = m
           setClassIcon(row.icon, m.classFile)
+          row.icon:SetDesaturated(not m.online)
           local r, g, b = classColor(m.classFile)
           row.name:SetText(m.name)
           row.name:SetTextColor(r, g, b)
           row.level:SetText(string.format(L.LEVEL, m.level or 0))
+          row.state:SetText(stateText(m))
           row.group:SetText(Roster.total > 5 and ("G" .. (m.subgroup or 1)) or "")
-          updateHp(row.hp, m.unit, m.online)
-          row.hp.text:SetText("")
-          row.icon:SetDesaturated(not m.online)
-          if not m.online then row.state:SetText("|cff888888" .. L.OFFLINE .. "|r")
-          elseif m.dead then row.state:SetText("|cffff4040" .. L.DEAD .. "|r")
-          else row.state:SetText("") end
           local isSel = selected and lower(m.name) == selected
           ns.SetShown(row.sel, isSel)
           row:Show()
@@ -495,9 +421,10 @@ function Roster.CreateView(parent)
     self:Render()
   end
 
-  -- lightweight live refresh (health / power), called by the main window
+  -- cheap refresh for online / dead status
   function view:Live()
     if not self:IsVisible() then return end
+    Roster.Rebuild()
     self:Render()
   end
 

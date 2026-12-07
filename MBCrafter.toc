@@ -9,6 +9,7 @@
 ## SavedVariables: MBCrafterDB
 
 Core.lua
+Widgets.lua
 Bridge.lua
 Roster.lua
 Craft.lua

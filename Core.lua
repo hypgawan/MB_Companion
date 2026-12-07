@@ -71,6 +71,14 @@ local en = {
   DIFF_green = "Easy: skill-up unlikely",
   DIFF_gray = "Trivial: no skill-up",
   SELECT_RECIPE = "Select a recipe.",
+  ALL = "All",
+  OTHER = "Other",
+  GROUP_LOADING = "...",
+  SUBCLASS = "Subcategory",
+  SLOT = "Slot",
+  EXPAND_ALL = "Expand all",
+  COLLAPSE_ALL = "Collapse all",
+  RARITY_TIP = "Show / hide this rarity",
   RESOLVED_HUMAN = "Not a controllable bot",
   CMD_HELP = "/mbc [toggle|button|reset|layout auto|party|raid|unverified on|off]",
   MOVING = "The bot must stop moving.",
@@ -136,7 +144,6 @@ if GetLocale() == "frFR" then
     LOADING = "Chargement...",
     NO_RECIPES = "Aucune recette pour ce métier.",
     SEARCH = "Rechercher...",
-    ONLY_CRAFTABLE = "Fabricables seulement",
     REFRESH = "Actualiser",
     SKILL = "Compétence",
     REAGENTS = "Composants",
@@ -166,6 +173,14 @@ if GetLocale() == "frFR" then
     DIFF_green = "Facile : gain de compétence peu probable",
     DIFF_gray = "Trivial : aucun gain de compétence",
     SELECT_RECIPE = "Sélectionnez une recette.",
+    ALL = "Toutes",
+    OTHER = "Autre",
+    SUBCLASS = "Sous-catégorie",
+    SLOT = "Emplacement",
+    EXPAND_ALL = "Tout développer",
+    COLLAPSE_ALL = "Tout réduire",
+    RARITY_TIP = "Afficher / masquer cette rareté",
+    ONLY_CRAFTABLE = "Fabricables",
     RESOLVED_HUMAN = "Pas un bot contrôlable",
     MOVING = "Le bot doit s'arreter de bouger.",
     R_NO_BOT = "Bot introuvable.",
@@ -315,16 +330,23 @@ end
 local scanTip
 local missingItems = false
 
+-- Ask the server for an item that is not in the client cache yet.
+function ns.PrimeItem(itemId)
+  itemId = tonumber(itemId) or 0
+  if itemId <= 0 then return end
+  if not scanTip then
+    scanTip = CreateFrame("GameTooltip", "MBCrafterScanTip", nil, "GameTooltipTemplate")
+  end
+  scanTip:SetOwner(UIParent, "ANCHOR_NONE")
+  scanTip:SetHyperlink("item:" .. itemId)
+end
+
 function ns.ItemInfo(itemId)
   itemId = tonumber(itemId) or 0
   if itemId <= 0 then return nil end
   local name, _, quality, _, _, _, _, _, _, icon = GetItemInfo(itemId)
   if not name then
-    if not scanTip then
-      scanTip = CreateFrame("GameTooltip", "MBCrafterScanTip", nil, "GameTooltipTemplate")
-      scanTip:SetOwner(UIParent, "ANCHOR_NONE")
-    end
-    scanTip:SetHyperlink("item:" .. itemId)
+    ns.PrimeItem(itemId)
     missingItems = true
     return "item:" .. itemId, "Interface\\Icons\\INV_Misc_QuestionMark", 1, false
   end
