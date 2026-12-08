@@ -162,7 +162,8 @@ end
 ------------------------------------------------------------------------
 -- View: pure selection page (no health / mana, only who the bot is)
 ------------------------------------------------------------------------
-local CARD_H, CARD_COUNT = 58, 6
+-- 3 text lines (name 16 + level/class 12 + money/bags 12) plus margins: 62 px cards
+local CARD_H, CARD_COUNT = 66, 6
 local ROW_H,  ROW_COUNT  = 24, 15
 
 local function classColor(classFile)
@@ -253,7 +254,7 @@ function Roster.CreateView(parent)
     card.icon:SetPoint("LEFT", card, "LEFT", 8, 0)
 
     card.name = card:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    card.name:SetPoint("TOPLEFT", card.icon, "TOPRIGHT", 10, -2)
+    card.name:SetPoint("TOPLEFT", card, "TOPLEFT", 56, -8)
     card.name:SetJustifyH("LEFT")
 
     card.sub = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")

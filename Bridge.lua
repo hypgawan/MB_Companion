@@ -331,6 +331,27 @@ end
 -- MultiBot.ApplyBridgeStats, so every answer, whoever asked, reaches us.
 Bridge.stats = {}   -- lower(bot) -> { gold, silver, copper, bagUsed, bagTotal, ... }
 
+-- Every STATS packet that MultiBot receives pops up ITS stats frame
+-- (MultiBot.ApplyBridgeStats always ends with statsFrame:Show()). We only want
+-- the numbers, so answers to OUR requests are kept away from MultiBot, unless
+-- the player really uses MultiBot's stats feature (auto mode on, or the frame
+-- already visible): then everything is forwarded as before.
+local STATS_WINDOW = 4                                   -- seconds an answer is expected
+local statsExpect = { all = 0, byName = {} }
+
+local function multiBotWantsStats()
+  if MultiBot and MultiBot.auto and MultiBot.auto.stats then return true end
+  local f = MultiBot and MultiBot.stats
+  return f ~= nil and type(f.IsShown) == "function" and f:IsShown() and true or false
+end
+
+local function isAnswerToUs(name)
+  local now = GetTime()
+  if now < statsExpect.all then return true end
+  local t = statsExpect.byName[lower(name)]
+  return t ~= nil and now < t
+end
+
 function Bridge.GetStats(bot)
   return Bridge.stats[lower(bot or "")]
 end
@@ -340,7 +361,13 @@ function Bridge.RequestStats(bot)
   Bridge.EnsureInstalled()
   local c = Comm()
   if not c or type(c.RequestStats) ~= "function" then return false end
-  return c.RequestStats(bot or "") and true or false
+  local sent = c.RequestStats(bot or "") and true or false
+  if sent then
+    local untilTime = GetTime() + STATS_WINDOW
+    if bot == nil or bot == "" then statsExpect.all = untilTime
+    else statsExpect.byName[lower(bot)] = untilTime end
+  end
+  return sent
 end
 
 -- ---- single item actions (exact stack) and the bulk actions of MultiBot's buttons
@@ -634,14 +661,19 @@ function Bridge.EnsureInstalled()
   -- every STATS packet: store it, tell the observers, then let MultiBot have it
   install("ApplyBridgeStats", function(orig)
     return function(stats, ...)
+      local ours = false
       if type(stats) == "table" and type(stats.name) == "string" and stats.name ~= "" then
         Bridge.stats[lower(stats.name)] = stats
+        ours = isAnswerToUs(stats.name)
         local o = Bridge.observers.stats
         if o then
           local ok, err = pcall(o, stats)
           if not ok then geterrorhandler()(err) end
         end
       end
+      -- an answer to our request, and the player does not use MultiBot's stats
+      -- frame: do not let MultiBot open it
+      if ours and not multiBotWantsStats() then return true end
       if orig then return orig(stats, ...) end
     end
   end)
