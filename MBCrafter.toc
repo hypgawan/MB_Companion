@@ -8,7 +8,7 @@
 ## Notes-deDE: Gruppenfenster und Handwerksoberfläche für Bots (benötigt MultiBot Chatless + mod-multibot-bridge).
 ## Notes-esES: Ventana de grupo e interfaz de artesanía para bots (requiere MultiBot Chatless + mod-multibot-bridge).
 ## Author: you
-## Version: 0.6.2
+## Version: 0.6.3
 ## Dependencies: MultiBot
 ## SavedVariables: MBCrafterDB
 
