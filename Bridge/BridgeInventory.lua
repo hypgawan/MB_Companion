@@ -185,6 +185,47 @@ function Bridge.Destroy(bot, src)
   return c.RunInventoryItemDestroy(bot, src.bag, src.slot, src.itemId, src.count) and true or false
 end
 
+-- ---- equip / unequip (the requests behind MultiBot's own equip and unequip buttons)
+-- ITEM_EQUIP auto-equips: the SERVER picks the destination slot among the valid ones, and it
+-- refuses bags and ammo (UNSUPPORTED_ITEM). ITEM_UNEQUIP takes a server slot 0..18.
+function Bridge.CanEquip()
+  local c = Comm()
+  return c ~= nil and type(c.IsInventoryItemEquipCapable) == "function" and c.IsInventoryItemEquipCapable() and true or false
+end
+
+function Bridge.CanUnequip()
+  local c = Comm()
+  return c ~= nil and type(c.IsInventoryItemUnequipCapable) == "function" and c.IsInventoryItemUnequipCapable() and true or false
+end
+
+function Bridge.Equip(bot, src)
+  Bridge.EnsureInstalled()
+  local c = Comm()
+  if not c or type(c.RunInventoryItemEquip) ~= "function" then return false end
+  return c.RunInventoryItemEquip(bot, src.bag, src.slot, src.itemId, src.count) and true or false
+end
+
+function Bridge.Unequip(bot, serverSlot, itemId)
+  Bridge.EnsureInstalled()
+  local c = Comm()
+  if not c or type(c.RunInventoryItemUnequip) ~= "function" then return false end
+  return c.RunInventoryItemUnequip(bot, serverSlot, itemId) and true or false
+end
+
+-- A playerbots chat command (e.g. "e <item link>", the only way to equip AMMO: the bridge has
+-- no request for it). Sent the way MultiBot sends its own whispers: MultiBot.ActionToTarget.
+function Bridge.WhisperCommand(bot, text)
+  if not bot or bot == "" or not text or text == "" then return false end
+  if MultiBot and type(MultiBot.ActionToTarget) == "function" then
+    return MultiBot.ActionToTarget(text, bot) ~= false
+  end
+  if type(SendChatMessage) == "function" then
+    SendChatMessage(text, "WHISPER", nil, bot)
+    return true
+  end
+  return false
+end
+
 -- "SELL_VENDOR" = playerbots' "s vendor", "OPEN_ITEMS" = "open items": the exact
 -- call MultiBot's own buttons make (no chat message).
 function Bridge.BulkAction(bot, action)

@@ -6,7 +6,7 @@
 ------------------------------------------------------------------------
 MBCrafter = MBCrafter or {}
 local ns = MBCrafter
-ns.version = "0.6.3"
+ns.version = "0.7.0"
 
 ------------------------------------------------------------------------
 -- Localisation: strings live in Locales/*.lua (AceLocale-3.0).

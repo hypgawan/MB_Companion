@@ -128,7 +128,12 @@ function Inv.HandleDrop(src, target)
       else Inv.Deposit(src, target.panel) end
     elseif src.kind == "inv" and target.panel == "trade" then
       Inv.AddToTrade(src)
+    elseif src.kind == "inv" and target.panel == "equip" then
+      ns.Equipment.EquipFromInventory(src, target.slotId)       -- on a slot, or anywhere on the window
     end
+
+  elseif src.kind == "equip" then
+    if target.panel == "inv" then ns.Equipment.Unequip(src.slotId) end
 
   elseif src.kind == "trade" then
     if target.panel == "inv" then Inv.RemoveFromTrade(src.tradeSlot) end
@@ -174,6 +179,8 @@ function Inv.HandleClick(d, button)
       if mode == "trade" then Inv.AddToTrade(d)
       elseif mode == "bank" or mode == "gbank" then
         if shift then Inv.DepositItem(d.itemId, 0, mode) else Inv.Deposit(d, mode) end
+      elseif ns.Equipment and ns.Equipment.WantsEquip(d.itemId) then
+        ns.Equipment.EquipFromInventory(d)   -- classic: right-click on gear / ammo equips it
       else
         Inv.UseItem(d)                       -- classic: right-click uses the item
       end
@@ -187,6 +194,9 @@ function Inv.HandleClick(d, button)
 
   elseif d.kind == "trade" then
     if button == "RightButton" then Inv.RemoveFromTrade(d.tradeSlot) end
+
+  elseif d.kind == "equip" then
+    if button == "RightButton" then ns.Equipment.Unequip(d.slotId) end
 
   elseif d.kind == "bank" or d.kind == "gbank" then
     if button == "RightButton" then

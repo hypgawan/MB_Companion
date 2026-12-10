@@ -158,6 +158,25 @@ function UI.Create()
   end)
   f.tabInv:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
+  -- equipment: a smaller tab, lower on the right edge, only on the inventory page
+  f.tabEquip = makeTab(f, 1, "Interface\\Icons\\INV_Helmet_01", "")
+  f.tabEquip:ClearAllPoints()
+  f.tabEquip:SetPoint("BOTTOMLEFT", f, "BOTTOMRIGHT", -2, 44)
+  ns.Size(f.tabEquip, 46, 46)
+  ns.Size(f.tabEquip.icon, 28, 28)
+  f.tabEquip.icon:ClearAllPoints()
+  f.tabEquip.icon:SetPoint("CENTER", f.tabEquip, "CENTER", 0, 0)
+  f.tabEquip.label:Hide()
+  f.tabEquip:Hide()
+  f.tabEquip:SetScript("OnClick", function() ns.Equipment.Toggle() end)
+  f.tabEquip:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(L.TAB_EQUIPMENT, 1, 1, 1)
+    if ns.Equipment.open then GameTooltip:AddLine(L.INV_TAB_CLOSE_TIP, 0.3, 0.8, 1) end
+    GameTooltip:Show()
+  end)
+  f.tabEquip:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
   -- live refresh of the roster (hp/power) + retry of unverified members
   local acc, accVerify = 0, 0
   f:SetScript("OnUpdate", function(self, elapsed)
@@ -198,20 +217,27 @@ function UI.UpdateTabs()
   paintTab(f.tabGroup)
   paintTab(f.tabCraft)
   paintTab(f.tabInv)
+  -- the equipment window belongs to the inventory page: leaving the page closes it
+  if ns.Equipment and ns.Equipment.open and not f.inventoryView:IsShown() then ns.Equipment.Close(true) end
+  f.tabEquip.enabled = true
+  f.tabEquip.active = (ns.Equipment and ns.Equipment.open) and true or false
+  ns.SetShown(f.tabEquip, f.inventoryView:IsShown())
+  paintTab(f.tabEquip)
 end
 
 function UI.ShowTab(which, silent)
   local f = UI.frame
   if not f then return end
   if (which == "craft" or which == "inventory") and not ns.selectedBot then which = "group" end
+  local stay = (which == "inventory") and f.inventoryView:IsShown()
   f.rosterView:Hide()
   f.craftView:Hide()
-  f.inventoryView:Hide()
+  if not stay then f.inventoryView:Hide() end
   if which == "craft" then
     f.craftView:Show()
     Craft.Open(ns.selectedBot, nil)
   elseif which == "inventory" then
-    f.inventoryView:Show()
+    if not stay then f.inventoryView:Show() end
     Inventory.Open(ns.selectedBot)
   else
     f.rosterView:Show()
