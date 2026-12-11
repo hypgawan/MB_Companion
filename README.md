@@ -1,146 +1,144 @@
 # MB_Companion
 
-Addon **World of Warcraft 3.3.5a** (Wrath of the Lich King) pour piloter ses **bots Playerbots** depuis une seule fenêtre : groupe, artisanat, inventaire, banque, échange et équipement.
+A **World of Warcraft 3.3.5a** (Wrath of the Lich King) addon to manage your **Playerbots** from a single window: group, crafting, inventory, bank, trade and equipment.
 
-C'est un **compagnon de [MultiBot Chatless](https://github.com/Wishmaster117/MultiBot-Chatless)** : il s'appuie sur le bridge serveur [mod-multibot-bridge](https://github.com/Wishmaster117/mod-multibot-bridge) et **ne modifie jamais MultiBot**.
+It is a **companion to [MultiBot Chatless](https://github.com/Wishmaster117/MultiBot-Chatless)**: it relies on the server-side bridge [mod-multibot-bridge](https://github.com/Wishmaster117/mod-multibot-bridge) and **never modifies MultiBot**.
 
-> **English in short** — WoW 3.3.5a addon, companion of MultiBot Chatless (AzerothCore + mod-playerbots). One window to manage your bots: group, crafting, inventory, bank, guild bank, trade and equipment, with sound effects. Needs MultiBot Chatless on the client and mod-multibot-bridge on the server. UI languages: English, French, German, Spanish.
-
-*Anciennement « MBCrafter » : le projet ne se limite plus à l'artisanat.*
+*Formerly named "MBCrafter" — the project is no longer limited to crafting.*
 
 ---
 
-## Fonctionnalités
+## Features
 
-**Groupe**
-- Liste des **bots uniquement** du groupe (les joueurs humains sont écartés après vérification auprès du bridge).
-- Cartes détaillées pour un groupe de 5, liste compacte pour un raid (`/mbc layout`).
-- Argent et occupation des sacs de chaque bot.
+**Group**
+- Lists **bots only** (human players are filtered out after checking with the bridge).
+- Detailed cards for a 5-player group, compact list for a raid (`/mbc layout`).
+- Each bot's gold and bag occupancy.
 
-**Artisanat**
-- Métiers du bot, niveau de compétence, recettes colorées par difficulté, recherche.
-- Filtres par difficulté, rareté, sous-catégorie et emplacement ; catégories repliables.
-- **Fabrication multiple** en séquence, avec arrêt possible.
-- **Achat des composants manquants** (même requête que le bouton d'achat de MultiBot).
+**Crafting**
+- The bot's professions, skill level, recipes colored by difficulty, text search.
+- Filters by difficulty, rarity, subcategory and equipment slot; collapsible categories.
+- **Multiple crafts** run in sequence, with a stop button.
+- **Buy the missing reagents** (same request as MultiBot's own buy button).
 
-**Inventaire**
-- Sacs du bot en grille unique ou séparés, barre des sacs, glisser-déposer pour déplacer, fusionner ou échanger des objets.
-- Échange de sacs depuis la barre des sacs.
-- Actions : **utiliser**, **jeter** (avec confirmation), **ouvrir** les objets, **vendre tout**.
-- **Banque** et **banque de guilde** : déposer, retirer, retirer vers une case choisie (Maj : choisir la quantité).
-- **Échange avec le bot** : l'addon lance l'échange, reflète la fenêtre d'échange, permet d'ajouter et de retirer des objets.
-- Volets banque / banque de guilde / échange choisis par des onglets à icône sous le volet de droite.
+**Inventory**
+- The bot's bags as one combined grid or one block per bag, a bag bar, and drag & drop to move, merge or swap items.
+- Swap equipped bags from the bag bar.
+- Actions: **use**, **destroy** (with confirmation), **open** items, **sell everything sellable**.
+- **Bank** and **guild bank**: deposit, withdraw, withdraw into a chosen slot (Shift: pick the amount).
+- **Trade with the bot**: the addon starts the trade, mirrors the trade window and lets you add and remove items.
+- Bank / guild bank / trade panes are picked with icon tabs under the right-hand pane.
 
-**Équipement**
-- Fenêtre type fiche de personnage, à gauche de la fenêtre principale, avec le **modèle 3D** du bot.
-- **Équiper** par glisser-déposer ou clic droit depuis l'inventaire ; **retirer** par clic droit ou glisser vers les sacs.
-- Case **munitions** à droite de l'arme à distance.
+**Equipment**
+- A character-sheet style window docked to the left of the main window, with the bot's **3D model**.
+- **Equip** by drag & drop or right-click from the inventory; **unequip** by right-click or by dragging into the bags.
+- An **ammo** slot to the right of the ranged slot.
 
-**Confort**
-- Bouton flottant déplaçable (clic gauche : ouvrir/fermer, glisser : déplacer, clic droit : verrouiller).
-- Bouton **« vendre tout » pour tout le groupe** à côté du bouton flottant.
-- **Effets sonores** sur les interactions (désactivables).
-- Interface en **anglais, français, allemand et espagnol** (selon la langue du client).
+**Quality of life**
+- A draggable launcher button (left click: open/close, drag: move, right click: lock/unlock).
+- A **"sell everything" button for the whole group** next to the launcher.
+- **Sound effects** on interactions (can be turned off).
+- Interface in **English, French, German and Spanish** (follows the client language).
 
 ---
 
-## Prérequis
+## Requirements
 
-- Client **WoW 3.3.5a** (Interface 30300).
-- Serveur **AzerothCore** avec **mod-playerbots**.
-- Côté serveur : **[mod-multibot-bridge](https://github.com/Wishmaster117/mod-multibot-bridge)**.
-- Côté client : **[MultiBot Chatless](https://github.com/Wishmaster117/MultiBot-Chatless)** installé et activé (dépendance déclarée dans le `.toc`).
+- A **WoW 3.3.5a** client (Interface 30300).
+- An **AzerothCore** server running **mod-playerbots**.
+- Server side: **[mod-multibot-bridge](https://github.com/Wishmaster117/mod-multibot-bridge)**.
+- Client side: **[MultiBot Chatless](https://github.com/Wishmaster117/MultiBot-Chatless)** installed and enabled (declared as a dependency in the `.toc`).
 
-Certaines fonctions dépendent des capacités annoncées par le bridge (inventaire exact, équiper / déséquiper, vente groupée, ouverture, échange). Quand une capacité manque, l'addon l'indique au lieu d'échouer en silence.
+Some features depend on the capabilities advertised by the bridge (exact inventory, equip / unequip, bulk sell, open items, trade). When one is missing, the addon says so instead of failing silently.
 
 ---
 
 ## Installation
 
-1. Télécharger ce dépôt (**Code → Download ZIP**) ou le cloner.
-2. Copier le dossier **`MB_Companion`** dans `World of Warcraft/Interface/AddOns/`.
-3. Vérifier que MultiBot est présent dans le même dossier `AddOns`, puis lancer le jeu.
+1. Download this repository (**Code → Download ZIP**) or clone it.
+2. Copy the **`MB_Companion`** folder into `World of Warcraft/Interface/AddOns/`.
+3. Make sure MultiBot is in the same `AddOns` folder, then start the game.
 
-Le dossier doit s'appeler exactement `MB_Companion` (il contient `MB_Companion.toc`).
+The folder must be named exactly `MB_Companion` (it contains `MB_Companion.toc`).
 
-### Venir de MBCrafter
+### Coming from MBCrafter
 
-1. Supprimer l'ancien dossier `Interface/AddOns/MBCrafter`.
-2. *(Optionnel, pour garder la position du bouton et vos réglages)* jeu fermé, renommer
-   `WTF/Account/<COMPTE>/SavedVariables/MBCrafter.lua` en `MB_Companion.lua`.
-   Les réglages sont repris une seule fois, au premier lancement, si aucun réglage `MB_Companion` n'existe encore.
+1. Delete the old `Interface/AddOns/MBCrafter` folder.
+2. *(Optional, to keep your button position and settings)* with the game closed, rename
+   `WTF/Account/<ACCOUNT>/SavedVariables/MBCrafter.lua` to `MB_Companion.lua`.
+   The settings are imported once, on first launch, if no `MB_Companion` settings exist yet.
 
 ---
 
-## Utilisation
+## Usage
 
-Ouvrir la fenêtre avec le **bouton flottant** ou la commande `/mbc`.
+Open the window with the **launcher button** or the `/mbc` command.
 
-| Commande | Effet |
+| Command | Effect |
 |---|---|
-| `/mbc` (ou `/mbcompanion`, ancien `/mbcraft`) | Ouvrir / fermer la fenêtre |
-| `/mbc button` | Afficher / masquer le bouton flottant |
-| `/mbc reset` | Réinitialiser les positions et les réglages |
-| `/mbc layout auto\|party\|raid` | Forcer la présentation du groupe |
-| `/mbc unverified on\|off` | Afficher ou non les membres dont la nature (bot / humain) n'est pas encore vérifiée |
-| `/mbc sound on\|off` | Activer / couper les effets sonores |
-| `/mbc sound test` | Jouer chaque son avec son nom dans le chat |
-| `/mbc equip` | Diagnostic : ce que le client reçoit pour l'équipement du bot sélectionné |
+| `/mbc` (or `/mbcompanion`, former `/mbcraft`) | Open / close the window |
+| `/mbc button` | Show / hide the launcher button |
+| `/mbc reset` | Reset positions and settings |
+| `/mbc layout auto\|party\|raid` | Force the group layout |
+| `/mbc unverified on\|off` | Show or hide members not yet verified as bot / human |
+| `/mbc sound on\|off` | Turn the sound effects on / off |
+| `/mbc sound test` | Play every sound, with its name printed in the chat |
+| `/mbc equip` | Diagnostic: what the client receives for the selected bot's equipment |
 
-Les onglets de la fenêtre (à droite) : **Groupe**, **Artisanat**, **Inventaire**. L'onglet **Équipement** (petit onglet sous le coin bas-gauche) n'apparaît que sur la page Inventaire.
-
----
-
-## Limites connues
-
-- **Lecture de l'équipement par inspection** : le bot doit être dans le groupe et à portée d'inspection. Hors de portée, la fenêtre affiche le dernier équipement lu. Le bridge ne fournit pas de liste de l'équipement porté.
-- **Emplacement choisi par le serveur** : équiper une bague, un bijou ou une arme à une main laisse le serveur choisir l'emplacement ; on ne peut pas viser « bague 2 ».
-- **Munitions** : le bridge ne sait pas les équiper. L'addon envoie au bot la commande playerbots `e <lien>` par chuchotement (la réponse du bot et l'écho sont masqués quelques secondes). Le client ne peut pas lire les munitions d'un bot : la case affiche les dernières munitions envoyées depuis l'addon.
-- **Équiper depuis la banque** : pas encore disponible (il faut d'abord retirer l'objet).
-- **Objets à statistiques aléatoires** (suffixe « du Singe », sacoches de donjon…) : leurs statistiques ne s'affichent que si le client les reçoit. Dans les sacs et en banque, les infobulles se font à partir de l'identifiant de l'objet seul et n'affichent pas le suffixe. `/mbc equip` aide à diagnostiquer.
-- **Pas de scission de pile** : limite du bridge. Les retraits de banque se font par piles entières.
-- **Banque** : le serveur renvoie des lignes regroupées par objet, sans position ; elle est donc présentée comme une liste d'objets et non comme de vraies cases.
-- **Échange de sacs équipés** : nécessite un correctif côté serveur (voir ci-dessous).
-- **Traductions** : l'allemand, l'espagnol et le français ont été rédigés sans relecture par des locuteurs natifs. Les clients `enGB` utilisent l'anglais.
-- **Icônes et sons** : les chemins d'icônes et les noms de sons sont ceux du client 3.3.5a, mais un chemin erroné donnerait une icône verte ou du silence ; ils sont regroupés en tête des fichiers concernés pour être faciles à corriger.
-
-### Correctif serveur optionnel
-
-`server-patch/mod-multibot-bridge-bagswap.patch` modifie `mod-multibot-bridge` pour que `ITEM_MOVE` accepte les emplacements des sacs équipés (échange de sacs depuis la barre des sacs). Il s'applique avec `git apply` et demande de **recompiler le worldserver** ; il n'a pas encore été compilé ni validé en jeu. Sans lui, l'addon affiche un message explicite à la place.
+The window tabs (on the right edge) are **Group**, **Crafting** and **Inventory**. The small **Equipment** tab (under the bottom-left corner of the window) only appears on the Inventory page.
 
 ---
 
-## Structure du dépôt
+## Known limitations
+
+- **Equipment is read by inspection**: the bot must be in your group and within inspect range. Out of range, the window shows the last gear it read. The bridge has no request that lists worn items.
+- **The server picks the slot**: equipping a ring, trinket or one-handed weapon lets the server choose the destination slot; you cannot target "ring 2".
+- **Ammo**: the bridge cannot equip ammo. The addon whispers the playerbots command `e <item link>` to the bot (the bot's reply and the echo of your whisper are hidden for a few seconds). The client cannot read a bot's ammo, so the slot shows the last ammo sent from the addon.
+- **Equipping from the bank** is not available yet (withdraw the item first).
+- **Random-property items** ("of the Monkey", dungeon satchel gear...): their stats only show if the client receives them. In bags and in the bank, tooltips are built from the bare item id and do not show the suffix. `/mbc equip` helps diagnose this.
+- **No stack splitting**: a bridge limitation. Bank withdrawals are made in whole stacks.
+- **Bank**: the server returns lines grouped by item, without positions, so it is shown as an item list rather than real slots.
+- **Swapping equipped bags** needs a server-side patch (see below).
+- **Translations**: German, Spanish and French were written without review by native speakers. `enGB` clients use English.
+- **Icons and sounds** use client 3.3.5a paths and sound names; a wrong path shows a green icon and a wrong name is silent. They are gathered at the top of the files concerned so they are easy to fix.
+
+### Optional server patch
+
+`server-patch/mod-multibot-bridge-bagswap.patch` changes `mod-multibot-bridge` so that `ITEM_MOVE` accepts the equipped-bag slots (bag swapping from the bag bar). Apply it with `git apply` and **rebuild the worldserver**. It has not been compiled or validated in game yet. Without it, the addon shows an explicit message instead.
+
+---
+
+## Repository layout
 
 ```
 README.md
 MB_Companion/
   MB_Companion.toc
   Core.lua  Sound.lua  Widgets.lua  Grid.lua  UI.lua
-  Bridge/       Dialogue avec MultiBot.Comm (files d'attente, enveloppes des réponses, détection des bots)
-  Roster/       Groupe : données et vue
-  Craft/        Artisanat : données, moteur de fabrication / achat, vue
-  Inventory/    Inventaire : instantané, banques, échange, actions, vue, fenêtres
-  Equipment/    Équipement : lecture par inspection, équiper / retirer, fenêtre
-  Locales/      enUS (défaut), frFR, deDE, esES, enGB
+  Bridge/       Talks to MultiBot.Comm (request queues, response wrappers, bot detection)
+  Roster/       Group: data and view
+  Craft/        Crafting: data, craft / purchase engine, view
+  Inventory/    Inventory: snapshot, banks, trade, actions, view, dialogs
+  Equipment/    Equipment: inspection reading, equip / unequip, window
+  Locales/      enUS (default), frFR, deDE, esES, enGB
   Libs/         LibStub, AceLocale-3.0 (Ace3)
-server-patch/   Correctif optionnel pour mod-multibot-bridge
+server-patch/   Optional patch for mod-multibot-bridge
 ```
 
-### Pour les développeurs
+### For developers
 
-- Lua 5.1 du client 3.3.5a : pas de `C_Timer`, pas de `SetSize` / `SetShown` natifs (helpers `ns.Size`, `ns.SetShown`, `ns.SetEnabled`), minuteurs maison `ns.After` / `ns.Cancel`.
-- Tout passe par la table globale `MB_Companion` ; seule la couche `Bridge/` parle à `MultiBot.Comm`. Les réponses de MultiBot sont **enveloppées** (consommer ce qui nous appartient, observer le reste, tout retransmettre) ; les actions sur objets sont observées et rafraîchies avec des délais propres, sans dépendre des callbacks.
-- Textes : `Locales/*.lua` (AceLocale). Toute nouvelle clé s'ajoute dans les quatre fichiers avec les mêmes marqueurs `%d` / `%s`. Les clés construites à l'exécution passent par `ns.T`.
-- Données sauvegardées : `MB_CompanionDB` (`MBCrafterDB` n'est conservée que pour reprendre les réglages de l'ancien nom).
+- 3.3.5a client Lua (5.1): no `C_Timer`, no native `SetSize` / `SetShown` (helpers `ns.Size`, `ns.SetShown`, `ns.SetEnabled`), home-made timers `ns.After` / `ns.Cancel`.
+- Everything lives in the global table `MB_Companion`; only the `Bridge/` layer talks to `MultiBot.Comm`. MultiBot's response callbacks are **wrapped** (consume what is ours, observe the rest, forward everything) and item actions are observed and refreshed with their own delays, never relying on callbacks.
+- Strings live in `Locales/*.lua` (AceLocale). A new key goes into all four files with the same `%d` / `%s` placeholders; keys built at runtime go through `ns.T`.
+- Saved data: `MB_CompanionDB` (`MBCrafterDB` is only kept to import the settings of the former name).
 
 ---
 
-## Crédits et licences
+## Credits and licenses
 
-- **MultiBot Chatless** et **mod-multibot-bridge** : [Wishmaster117](https://github.com/Wishmaster117). MB_Companion n'existe que grâce à eux.
-- **mod-playerbots** et **AzerothCore** pour les bots et le serveur.
-- **LibStub** et **AceLocale-3.0** (Ace3), inclus dans `Libs/` sous leur licence d'origine (`Libs/LICENSE-Ace3.txt`).
-- Auteur : **hypgawan**.
+- **MultiBot Chatless** and **mod-multibot-bridge**: [Wishmaster117](https://github.com/Wishmaster117). MB_Companion only exists thanks to them.
+- **mod-playerbots** and **AzerothCore** for the bots and the server.
+- **LibStub** and **AceLocale-3.0** (Ace3), bundled in `Libs/` under their original license (`Libs/LICENSE-Ace3.txt`).
+- Author: **hypgawan**.
 
-**Licence du projet** : à définir (aucun fichier `LICENSE` pour le moment).
+**Project license**: not defined yet (there is no `LICENSE` file for now).
