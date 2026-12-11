@@ -67,6 +67,7 @@ function Grid.BeginDrag(btn)
   local g = ensureGhost()
   g.icon:SetTexture(btn.icon:GetTexture())
   g:Show()
+  ns.Sound.Play("pickup")
   return true
 end
 
@@ -82,10 +83,13 @@ function Grid.EndDrag(btn)
   if not drag or drag.button ~= btn then return end
   Grid.CancelDrag()
   local target = Grid.FindDropTarget(GetMouseFocus())
+  if not target then ns.Sound.Play("cancel") end
   if target and Grid.onDrop then
     local ok, err = pcall(Grid.onDrop, drag.data, target)
     if not ok then geterrorhandler()(err) end
   end
+  -- the drop sound, unless the handler just refused the drop (it played the error sound)
+  if target and ns.Sound.errorAt ~= GetTime() then ns.Sound.Play("drop") end
 end
 
 ------------------------------------------------------------------------

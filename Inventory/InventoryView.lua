@@ -1,7 +1,8 @@
 ------------------------------------------------------------------------
--- MBCrafter - Inventory tab
+-- MBCrafter - Inventory tab (view)
 --   left : the bot's bags (one combined grid, or one block per bag)
---   right: bank / guild bank of the bot (items grouped per type by the server)
+--   right: bank / guild bank / trade window, picked with the icon tabs under it
+--   header: bag bar, then the bot's free slots and money; the item actions sit under the bags
 -- Drag & drop: inventory -> inventory moves, inventory -> bank deposits,
 -- bank -> inventory withdraws (Shift: choose the amount).
 ------------------------------------------------------------------------
@@ -10,15 +11,26 @@ local L = ns.L
 local Bridge = ns.Bridge
 local Grid = ns.Grid
 local Inv = ns.Inventory
-local lower = ns.lower
 
 local V = {}
 ns.InventoryView = V
+V.internal = {}   -- locals shared between the files of this module
 
 local COLS = 8
 local PITCH = Grid.PITCH
 local GRID_X = 6                    -- left margin of the grid inside its scroll child
 local BANK_MIN_SLOTS = 40
+local PANE_BOTTOM = 50                -- height of the band under the two panes (toolbar, tabs, status line)
+local ACTION_SIZE = 28                -- item action buttons under the bags
+local TAB_SIZE = 34                   -- icon tabs under the right pane
+local GOLD, GREY = { 1, 0.82, 0, 1 }, { 0.45, 0.45, 0.45, 1 }
+-- Icons of the three tabs (bank / guild bank / trade). Not checked in the real client yet:
+-- if one is missing, change its path here.
+local TAB_ICONS = {
+  bank  = "Interface\\Icons\\INV_Box_02",
+  gbank = "Interface\\Icons\\INV_Shirt_GuildTabard_01",
+  trade = "Interface\\Icons\\INV_Misc_Gift_01",
+}
 
 local function backdrop(frame, a)
   frame:SetBackdrop({
@@ -46,138 +58,6 @@ local function makeScroll(name, pane, top, bottom)
   return scroll, child
 end
 
-------------------------------------------------------------------------
--- "How many?" popup for Shift-withdraws
-------------------------------------------------------------------------
-local prompt
-local function ensurePrompt()
-  if prompt then return prompt end
-  prompt = CreateFrame("Frame", "MBCrafterAmountPrompt", UIParent)
-  ns.Size(prompt, 290, 140)
-  prompt:SetPoint("CENTER", UIParent, "CENTER", 0, 80)
-  prompt:SetFrameStrata("FULLSCREEN_DIALOG")
-  prompt:EnableMouse(true)
-  backdrop(prompt, 0.97)
-  prompt:Hide()
-  tinsert(UISpecialFrames, "MBCrafterAmountPrompt")
-
-  prompt.title = prompt:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  prompt.title:SetPoint("TOP", prompt, "TOP", 0, -14)
-  prompt.title:SetText(L.WITHDRAW_PROMPT)
-  prompt.item = prompt:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  prompt.item:SetPoint("TOP", prompt.title, "BOTTOM", 0, -6)
-
-  prompt.edit = CreateFrame("EditBox", "MBCrafterAmountBox", prompt, "InputBoxTemplate")
-  ns.Size(prompt.edit, 70, 20)
-  prompt.edit:SetPoint("TOP", prompt.item, "BOTTOM", 0, -10)
-  prompt.edit:SetAutoFocus(false)
-  prompt.edit:SetNumeric(true)
-  prompt.edit:SetMaxLetters(6)
-  prompt.edit:SetJustifyH("CENTER")
-
-  prompt.note = prompt:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  prompt.note:SetPoint("TOP", prompt.edit, "BOTTOM", 0, -4)
-  prompt.note:SetText(L.WITHDRAW_ROUNDING)
-
-  local function accept()
-    local n = tonumber(prompt.edit:GetText()) or 0
-    local max = prompt.maxCount or n
-    if n > max then n = max end
-    local cb = prompt.callback
-    prompt:Hide()
-    if cb and n > 0 then cb(n) end
-  end
-  prompt.ok = CreateFrame("Button", nil, prompt, "UIPanelButtonTemplate")
-  ns.Size(prompt.ok, 90, 22)
-  prompt.ok:SetPoint("BOTTOMLEFT", prompt, "BOTTOMLEFT", 40, 14)
-  prompt.ok:SetText(OKAY or "OK")
-  prompt.ok:SetScript("OnClick", accept)
-  prompt.cancel = CreateFrame("Button", nil, prompt, "UIPanelButtonTemplate")
-  ns.Size(prompt.cancel, 90, 22)
-  prompt.cancel:SetPoint("BOTTOMRIGHT", prompt, "BOTTOMRIGHT", -40, 14)
-  prompt.cancel:SetText(CANCEL or "Cancel")
-  prompt.cancel:SetScript("OnClick", function() prompt:Hide() end)
-  prompt.edit:SetScript("OnEnterPressed", accept)
-  prompt.edit:SetScript("OnEscapePressed", function() prompt:Hide() end)
-  prompt.accept = accept
-  return prompt
-end
-
--- spec = { title =, itemId =, max =, callback = function(n) }
-function V.ShowPrompt(spec)
-  local p = ensurePrompt()
-  local name = (ns.ItemInfo(spec.itemId)) or ("item:" .. spec.itemId)
-  p.title:SetText(spec.title or L.WITHDRAW_PROMPT)
-  p.item:SetText(string.format("%s |cff999999x%d|r", name, spec.max or 1))
-  p.maxCount = spec.max or 1
-  p.callback = spec.callback
-  p.edit:SetText(tostring(spec.max or 1))
-  p:Show()
-  p.edit:SetFocus()
-  p.edit:HighlightText()
-end
-Inv.Prompt = V.ShowPrompt
-
-------------------------------------------------------------------------
--- Confirmation popup (destroy an item, restart a trade)
--- spec = { title, text, itemId, count, yesText, onYes }
-------------------------------------------------------------------------
-local confirm
-local function ensureConfirm()
-  if confirm then return confirm end
-  confirm = CreateFrame("Frame", "MBCrafterConfirm", UIParent)
-  ns.Size(confirm, 340, 170)
-  confirm:SetPoint("CENTER", UIParent, "CENTER", 0, 80)
-  confirm:SetFrameStrata("FULLSCREEN_DIALOG")
-  confirm:EnableMouse(true)
-  backdrop(confirm, 0.97)
-  confirm:Hide()
-  tinsert(UISpecialFrames, "MBCrafterConfirm")
-
-  confirm.title = confirm:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-  confirm.title:SetPoint("TOP", confirm, "TOP", 0, -14)
-  confirm.icon = confirm:CreateTexture(nil, "ARTWORK")
-  ns.Size(confirm.icon, 32, 32)
-  confirm.icon:SetPoint("TOPLEFT", confirm, "TOPLEFT", 20, -44)
-  confirm.item = confirm:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  confirm.item:SetPoint("LEFT", confirm.icon, "RIGHT", 10, 0)
-  confirm.item:SetPoint("RIGHT", confirm, "RIGHT", -16, 0)
-  confirm.item:SetJustifyH("LEFT")
-  confirm.text = confirm:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  confirm.text:SetPoint("TOPLEFT", confirm, "TOPLEFT", 20, -86)
-  confirm.text:SetPoint("RIGHT", confirm, "RIGHT", -20, 0)
-  confirm.text:SetJustifyH("LEFT")
-  confirm.text:SetJustifyV("TOP")
-  confirm.text:SetHeight(36)
-
-  confirm.yes = CreateFrame("Button", nil, confirm, "UIPanelButtonTemplate")
-  ns.Size(confirm.yes, 120, 22)
-  confirm.yes:SetPoint("BOTTOMLEFT", confirm, "BOTTOMLEFT", 36, 14)
-  confirm.yes:SetScript("OnClick", function()
-    local cb = confirm.onYes
-    confirm:Hide()
-    if cb then cb() end
-  end)
-  confirm.no = CreateFrame("Button", nil, confirm, "UIPanelButtonTemplate")
-  ns.Size(confirm.no, 120, 22)
-  confirm.no:SetPoint("BOTTOMRIGHT", confirm, "BOTTOMRIGHT", -36, 14)
-  confirm.no:SetText(CANCEL or "Cancel")
-  confirm.no:SetScript("OnClick", function() confirm:Hide() end)
-  return confirm
-end
-
-function V.ShowConfirm(spec)
-  local c = ensureConfirm()
-  local name, icon = ns.ItemInfo(spec.itemId)
-  c.title:SetText(spec.title or "")
-  c.icon:SetTexture(icon)
-  c.item:SetText(string.format("%s |cff999999x%d|r", name or "?", spec.count or 1))
-  c.text:SetText(spec.text or "")
-  c.yes:SetText(spec.yesText or (OKAY or "OK"))
-  c.onYes = spec.onYes
-  c:Show()
-end
-Inv.Confirm = V.ShowConfirm
 
 ------------------------------------------------------------------------
 -- View
@@ -212,12 +92,13 @@ function V.CreateView(parent)
   view.refresh:SetText(L.REFRESH)
   view.refresh:SetScript("OnClick", function() Inv.Refresh() end)
 
-  ---------------------------------------------------------------- header, row 2: bag bar + bank buttons
+  ---------------------------------------------------------------- header, row 2: bag bar, free slots, money
   view.bagButtons = {}
   for i = 1, 6 do
     local b = Grid.CreateSlot(view, 30)
     b:SetPoint("TOPLEFT", view, "TOPLEFT", 6 + (i - 1) * 33, -34)
     b.dropInfo = { panel = "bagbar", button = b }       -- drop a bag here to equip / replace it
+    ns.Sound.Hook(b, "select")
     b:SetScript("OnClick", function(self)
       if self.container then
         Inv.ToggleContainer(self.container)
@@ -238,7 +119,32 @@ function V.CreateView(parent)
     view.bagButtons[i] = b
   end
 
-  -- toolbar: the same actions as MultiBot's own inventory buttons
+  -- free slots and money of the bot, right of the bag bar
+  view.free = view:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  view.free:SetPoint("LEFT", view.bagButtons[6], "RIGHT", 16, 0)
+  view.free:SetWidth(130)
+  view.free:SetJustifyH("LEFT")
+  view.money = view:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  view.money:SetPoint("LEFT", view.free, "RIGHT", 8, 0)
+  view.money:SetJustifyH("LEFT")
+
+  ---------------------------------------------------------------- status line
+  view.status = view:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  view.status:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 6, 2)
+  view.status:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -6, 2)
+  view.status:SetJustifyH("LEFT")
+  view.status:SetHeight(14)
+
+  ---------------------------------------------------------------- left pane: inventory
+  local left = CreateFrame("Frame", nil, view)
+  left:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -70)
+  left:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 0, PANE_BOTTOM)
+  left:SetWidth(366)
+  backdrop(left)
+  left.dropInfo = view.invDrop
+  view.left = left
+
+  -- toolbar under the bot's bags: the same actions as MultiBot's own inventory buttons
   local ACTIONS = {
     { key = "use", icon = "Interface\\Icons\\INV_Potion_51", title = L.INV_ACT_USE, tip = L.INV_ACT_USE_TIP,
       needsItem = true, can = function() return Bridge.CanUse() end, run = function() Inv.UseItem() end },
@@ -251,12 +157,12 @@ function V.CreateView(parent)
   }
   view.actionButtons = {}
   for n, a in ipairs(ACTIONS) do
-    local b = Grid.CreateSlot(view, 28)
-    b:SetPoint("TOPLEFT", view, "TOPLEFT", 212 + (n - 1) * 32, -35)
+    local b = Grid.CreateSlot(view, ACTION_SIZE)
+    b:SetPoint("TOPLEFT", left, "BOTTOMLEFT", 8 + (n - 1) * (ACTION_SIZE + 4), -4)
     b.icon:SetTexture(a.icon)
     b.icon:Show()
     b.action = a
-    b:SetScript("OnClick", function() a.run() end)
+    b:SetScript("OnClick", function() ns.Sound.Play("click"); a.run() end)
     b:SetScript("OnEnter", function(self)
       GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
       GameTooltip:AddLine(a.title, 1, 1, 1)
@@ -267,51 +173,6 @@ function V.CreateView(parent)
     end)
     view.actionButtons[n] = b
   end
-
-  view.free = view:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  view.money = view:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  view.money:SetJustifyH("RIGHT")
-
-  view.bankBtn = CreateFrame("Button", nil, view, "UIPanelButtonTemplate")
-  ns.Size(view.bankBtn, 96, 24)
-  view.bankBtn:SetPoint("TOPLEFT", view, "TOPLEFT", 378, -34)
-  view.bankBtn:SetText(L.INV_BANK)
-  view.bankBtn:SetScript("OnClick", function()
-    if Inv.bankMode == "bank" then Inv.CloseBank() else Inv.LoadBank("bank") end
-  end)
-  view.gbankBtn = CreateFrame("Button", nil, view, "UIPanelButtonTemplate")
-  ns.Size(view.gbankBtn, 136, 24)
-  view.gbankBtn:SetPoint("LEFT", view.bankBtn, "RIGHT", 4, 0)
-  view.gbankBtn:SetText(L.INV_GBANK)
-  view.gbankBtn:SetScript("OnClick", function()
-    if Inv.bankMode == "gbank" then Inv.CloseBank() else Inv.LoadBank("gbank") end
-  end)
-  view.tradeBtn = CreateFrame("Button", nil, view, "UIPanelButtonTemplate")
-  ns.Size(view.tradeBtn, 96, 24)
-  view.tradeBtn:SetPoint("LEFT", view.gbankBtn, "RIGHT", 4, 0)
-  view.tradeBtn:SetText(L.INV_TRADE)
-  view.tradeBtn:SetScript("OnClick", function()
-    if Inv.tradeMode then Inv.CloseRight() else Inv.OpenTrade() end
-  end)
-
-  ---------------------------------------------------------------- status line
-  view.status = view:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  view.status:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 6, 4)
-  view.status:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -6, 4)
-  view.status:SetJustifyH("LEFT")
-  view.status:SetHeight(14)
-
-  ---------------------------------------------------------------- left pane: inventory
-  local left = CreateFrame("Frame", nil, view)
-  left:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -70)
-  left:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 0, 42)
-  left:SetWidth(366)
-  backdrop(left)
-  left.dropInfo = view.invDrop
-  view.left = left
-
-  view.free:SetPoint("TOPLEFT", left, "BOTTOMLEFT", 8, -5)
-  view.money:SetPoint("TOPRIGHT", left, "BOTTOMRIGHT", -8, -5)
 
   view.invScroll, view.invChild = makeScroll("MBCrafterInvScroll", left, -6, 6)
   view.invScroll.dropInfo = view.invDrop
@@ -328,7 +189,7 @@ function V.CreateView(parent)
   ---------------------------------------------------------------- right pane: bank
   local right = CreateFrame("Frame", nil, view)
   right:SetPoint("TOPLEFT", left, "TOPRIGHT", 8, 0)
-  right:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", 0, 42)
+  right:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", 0, PANE_BOTTOM)
   backdrop(right)
   right.dropInfo = view.bankDrop
   view.right = right
@@ -359,6 +220,51 @@ function V.CreateView(parent)
   view.tradeStart:SetText(L.TRADE_START)
   view.tradeStart:SetScript("OnClick", function() Inv.StartTrade() end)
   view.tradeStart:Hide()
+
+  ---------------------------------------------------------------- icon tabs under the right pane
+  -- bank / guild bank / trade. Children of this view: only visible on the inventory page.
+  local TABS = {
+    { field = "bankBtn", icon = TAB_ICONS.bank, tip = L.INV_TAB_BANK_TIP,
+      active = function() return Inv.bankMode == "bank" end,
+      run = function() if Inv.bankMode == "bank" then Inv.CloseBank() else Inv.LoadBank("bank") end end },
+    { field = "gbankBtn", icon = TAB_ICONS.gbank, tip = L.INV_TAB_GBANK_TIP,
+      active = function() return Inv.bankMode == "gbank" end,
+      run = function() if Inv.bankMode == "gbank" then Inv.CloseBank() else Inv.LoadBank("gbank") end end },
+    { field = "tradeBtn", icon = TAB_ICONS.trade, tip = L.INV_TAB_TRADE_TIP,
+      active = function() return Inv.tradeMode and true or false end,
+      can = function() return Bridge.CanTrade() end, unavailable = L.INV_TRADE_UNAVAILABLE,
+      run = function() if Inv.tradeMode then Inv.CloseRight() else Inv.OpenTrade() end end },
+  }
+  view.tabs = {}
+  for i, t in ipairs(TABS) do
+    local b = CreateFrame("Button", nil, view)
+    ns.Size(b, TAB_SIZE, TAB_SIZE)
+    b:SetPoint("TOPRIGHT", right, "BOTTOMRIGHT", -8 - (#TABS - i) * (TAB_SIZE + 4), 2)
+    backdrop(b, 0.9)
+    b.icon = b:CreateTexture(nil, "ARTWORK")
+    b.icon:SetPoint("TOPLEFT", b, "TOPLEFT", 5, -5)
+    b.icon:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -5, 5)
+    b.icon:SetTexture(t.icon)
+    local hl = b:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    hl:SetTexture(1, 1, 1, 0.15)
+    b.tab = t
+    b:SetScript("OnClick", function()
+      local wasActive = t.active()
+      t.run()
+      ns.Sound.Play(wasActive and "paneClose" or "paneOpen")
+    end)
+    b:SetScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_TOP")
+      GameTooltip:AddLine(t.tip, 1, 1, 1)
+      if t.active() then GameTooltip:AddLine(L.INV_TAB_CLOSE_TIP, 0.3, 0.8, 1) end
+      if t.can and not t.can() then GameTooltip:AddLine(t.unavailable, 1, 0.3, 0.3, true) end
+      GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    view[t.field] = b
+    view.tabs[i] = b
+  end
 
   view.bankPool = Grid.CreatePool(view.bankChild, function(b)
     b.dropInfo = view.bankDrop
@@ -552,6 +458,16 @@ function V.CreateView(parent)
     self.bankChild:SetHeight(math.ceil(total / COLS) * PITCH)
   end
 
+  function view:RenderTabs()
+    for _, b in ipairs(self.tabs) do
+      local t = b.tab
+      local active = t.active()
+      if active then b:LockHighlight() else b:UnlockHighlight() end
+      b:SetBackdropBorderColor(unpack(active and GOLD or GREY))
+      b:SetAlpha((not t.can or t.can()) and 1 or 0.4)
+    end
+  end
+
   function view:UpdateDragHighlight()
     local d = Grid.drag
     local gold = { 1, 0.82, 0, 1 }
@@ -580,9 +496,7 @@ function V.CreateView(parent)
       b:SetAlpha((a.can() and (not a.needsItem or Inv.selected)) and 1 or 0.4)
     end
 
-    if Inv.bankMode == "bank" then self.bankBtn:LockHighlight() else self.bankBtn:UnlockHighlight() end
-    if Inv.bankMode == "gbank" then self.gbankBtn:LockHighlight() else self.gbankBtn:UnlockHighlight() end
-    if Inv.tradeMode then self.tradeBtn:LockHighlight() else self.tradeBtn:UnlockHighlight() end
+    self:RenderTabs()
 
     local status = Inv.status
     if status == "" and Inv.snapshot and not Bridge.CanMove() then status = L.INV_READ_ONLY end
@@ -619,3 +533,6 @@ function V.CreateView(parent)
   end)
   return view
 end
+
+-- shared with the other files of this module
+V.internal.backdrop = backdrop
