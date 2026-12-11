@@ -1,7 +1,7 @@
 ------------------------------------------------------------------------
--- MBCrafter - Inventory: trade window (start, mirror, add item, remove item by rebuilding the trade)
+-- MB_Companion - Inventory: trade window (start, mirror, add item, remove item by rebuilding the trade)
 ------------------------------------------------------------------------
-local ns = MBCrafter
+local ns = MB_Companion
 local L = ns.L
 local Bridge = ns.Bridge
 local Inv = ns.Inventory

@@ -1,0 +1,53 @@
+## Interface: 30300
+## Title: MB Companion
+## Notes: Companion for MultiBot Chatless: bot group, crafting, inventory, bank, trade and equipment (requires MultiBot Chatless + mod-multibot-bridge).
+## Notes-frFR: Compagnon de MultiBot Chatless : groupe de bots, artisanat, inventaire, banque, échange et équipement (nécessite MultiBot Chatless + mod-multibot-bridge).
+## Notes-deDE: Begleiter für MultiBot Chatless: Botgruppe, Handwerk, Inventar, Bank, Handel und Ausrüstung (benötigt MultiBot Chatless + mod-multibot-bridge).
+## Notes-esES: Compañero de MultiBot Chatless: grupo de bots, artesanía, inventario, banco, comercio y equipo (requiere MultiBot Chatless + mod-multibot-bridge).
+## Author: hypgawan
+## Version: 0.8.1
+## Dependencies: MultiBot
+## SavedVariables: MB_CompanionDB, MBCrafterDB
+
+Libs\LibStub\LibStub.lua
+Libs\AceLocale-3.0\AceLocale-3.0.lua
+
+Locales\enUS.lua
+Locales\deDE.lua
+Locales\esES.lua
+Locales\frFR.lua
+Locales\enGB.lua
+
+Core.lua
+Sound.lua
+Widgets.lua
+
+Bridge\Bridge.lua
+Bridge\BridgeCraft.lua
+Bridge\BridgeInventory.lua
+Bridge\BridgeProbe.lua
+Bridge\BridgeInstall.lua
+
+Roster\RosterData.lua
+Roster\RosterView.lua
+
+Craft\CraftData.lua
+Craft\CraftEngine.lua
+Craft\CraftView.lua
+Craft\CraftViewHeader.lua
+Craft\CraftViewList.lua
+Craft\CraftViewRender.lua
+
+Grid.lua
+
+Inventory\Inventory.lua
+Inventory\InventoryBank.lua
+Inventory\InventoryTrade.lua
+Inventory\InventoryActions.lua
+Inventory\InventoryView.lua
+Inventory\InventoryDialogs.lua
+
+Equipment\Equipment.lua
+Equipment\EquipmentView.lua
+
+UI.lua

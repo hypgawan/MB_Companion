@@ -1,7 +1,7 @@
 ------------------------------------------------------------------------
--- MBCrafter - Bridge: bot / human detection (BOT_TARGET_RESOLVE)
+-- MB_Companion - Bridge: bot / human detection (BOT_TARGET_RESOLVE)
 ------------------------------------------------------------------------
-local ns = MBCrafter
+local ns = MB_Companion
 local Bridge = ns.Bridge
 local lower = ns.lower
 local Comm = Bridge.internal.Comm

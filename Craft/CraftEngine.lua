@@ -1,9 +1,9 @@
 ------------------------------------------------------------------------
--- MBCrafter - Craft engine: multi-craft in sequence + purchase of the missing reagents.
+-- MB_Companion - Craft engine: multi-craft in sequence + purchase of the missing reagents.
 -- (Rationale: the bridge only crafts ONE item per request and answers "OK" when the cast
 -- STARTS; see the comment above Craft.StartCraft.)
 ------------------------------------------------------------------------
-local ns = MBCrafter
+local ns = MB_Companion
 local L = ns.L
 local Bridge = ns.Bridge
 local Craft = ns.Craft

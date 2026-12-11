@@ -1,7 +1,7 @@
 ------------------------------------------------------------------------
--- MBCrafter - Craft view, top part: bot label, profession buttons, skill bar, search / filters
+-- MB_Companion - Craft view, top part: bot label, profession buttons, skill bar, search / filters
 ------------------------------------------------------------------------
-local ns = MBCrafter
+local ns = MB_Companion
 local L = ns.L
 local Craft = ns.Craft
 local LEFT_W = Craft.internal.LEFT_W
@@ -60,7 +60,7 @@ function Craft.BuildHeaderView(view)
 
   ---------------------------------------------------------------- left: filters
   -- row 1: search / craftable only / refresh
-  view.search = CreateFrame("EditBox", "MBCrafterSearchBox", view, "InputBoxTemplate")
+  view.search = CreateFrame("EditBox", "MB_CompanionSearchBox", view, "InputBoxTemplate")
   ns.Size(view.search, 150, 20)
   view.search:SetPoint("TOPLEFT", view, "TOPLEFT", 14, -66)
   view.search:SetAutoFocus(false)
@@ -84,11 +84,11 @@ function Craft.BuildHeaderView(view)
   view.search:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
   view.search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
 
-  view.onlyCraftable = CreateFrame("CheckButton", "MBCrafterOnlyCraftable", view, "UICheckButtonTemplate")
+  view.onlyCraftable = CreateFrame("CheckButton", "MB_CompanionOnlyCraftable", view, "UICheckButtonTemplate")
   ns.Size(view.onlyCraftable, 22, 22)
   view.onlyCraftable:SetPoint("LEFT", view.search, "RIGHT", 4, 0)
-  _G["MBCrafterOnlyCraftableText"]:SetText(L.ONLY_CRAFTABLE)
-  _G["MBCrafterOnlyCraftableText"]:SetFontObject(GameFontHighlightSmall)
+  _G["MB_CompanionOnlyCraftableText"]:SetText(L.ONLY_CRAFTABLE)
+  _G["MB_CompanionOnlyCraftableText"]:SetFontObject(GameFontHighlightSmall)
   view.onlyCraftable:SetScript("OnClick", function(self)
     Craft.filters.craftable = self:GetChecked() and true or false
     Craft.ApplyFilters()

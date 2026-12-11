@@ -1,18 +1,18 @@
 ------------------------------------------------------------------------
--- MBCrafter - Core
+-- MB_Companion - Core
 -- Namespace, localisation, timers, saved variables, helpers.
 -- NOTE: WoW 3.3.5a does not pass a private namespace table to addons,
--- so everything lives in the global table MBCrafter.
+-- so everything lives in the global table MB_Companion.
 ------------------------------------------------------------------------
-MBCrafter = MBCrafter or {}
-local ns = MBCrafter
-ns.version = "0.8.0"
+MB_Companion = MB_Companion or {}
+local ns = MB_Companion
+ns.version = "0.8.1"
 
 ------------------------------------------------------------------------
 -- Localisation: strings live in Locales/*.lua (AceLocale-3.0).
 -- L.KEY returns the text for the client language, falling back to enUS.
 ------------------------------------------------------------------------
-local L = LibStub("AceLocale-3.0"):GetLocale("MBCrafter")
+local L = LibStub("AceLocale-3.0"):GetLocale("MB_Companion")
 ns.L = L
 
 -- Optional lookup for keys built at runtime ("R_"..reason, "DIFF_"..colour):
@@ -36,7 +36,7 @@ end
 function ns.lower(s) return string.lower(tostring(s or "")) end
 
 function ns.Print(msg)
-  DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffMBCrafter|r: " .. tostring(msg))
+  DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffMB Companion|r: " .. tostring(msg))
 end
 
 function ns.FormatDuration(sec)
@@ -117,18 +117,30 @@ local function merge(dst, src)
   end
 end
 
+local function deepcopy(v)
+  if type(v) ~= "table" then return v end
+  local c = {}
+  for k, x in pairs(v) do c[k] = deepcopy(x) end
+  return c
+end
+
 function ns.InitDB()
-  MBCrafterDB = MBCrafterDB or {}
-  merge(MBCrafterDB, defaults)
+  MB_CompanionDB = MB_CompanionDB or {}
+  -- The addon used to be called MBCrafter (saved variable MBCrafterDB): take those settings over
+  -- once, only when there are no settings under the new name yet. The old table is left alone.
+  if next(MB_CompanionDB) == nil and type(MBCrafterDB) == "table" and next(MBCrafterDB) ~= nil then
+    MB_CompanionDB = deepcopy(MBCrafterDB)
+  end
+  merge(MB_CompanionDB, defaults)
   -- future saved-variable migrations go here, keyed on db.dbVersion
-  MBCrafterDB.dbVersion = DB_VERSION
-  ns.db = MBCrafterDB
+  MB_CompanionDB.dbVersion = DB_VERSION
+  ns.db = MB_CompanionDB
 end
 
 function ns.ResetDB()
-  MBCrafterDB = {}
-  merge(MBCrafterDB, defaults)
-  ns.db = MBCrafterDB
+  MB_CompanionDB = {}
+  merge(MB_CompanionDB, defaults)
+  ns.db = MB_CompanionDB
 end
 
 ------------------------------------------------------------------------
@@ -142,7 +154,7 @@ function ns.PrimeItem(itemId)
   itemId = tonumber(itemId) or 0
   if itemId <= 0 then return end
   if not scanTip then
-    scanTip = CreateFrame("GameTooltip", "MBCrafterScanTip", nil, "GameTooltipTemplate")
+    scanTip = CreateFrame("GameTooltip", "MB_CompanionScanTip", nil, "GameTooltipTemplate")
   end
   scanTip:SetOwner(UIParent, "ANCHOR_NONE")
   scanTip:SetHyperlink("item:" .. itemId)

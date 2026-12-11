@@ -1,11 +1,11 @@
 ------------------------------------------------------------------------
--- MBCrafter - Bridge adapter (core)
+-- MB_Companion - Bridge adapter (core)
 -- Talks to MultiBot Chatless through its PUBLIC runtime API only (MultiBot is never
 -- modified). This file holds the module table, the serial request queues and the
 -- availability check. The rest of the adapter lives in BridgeCraft / BridgeInventory /
 -- BridgeProbe; the wrappers on MultiBot's response callbacks in BridgeInstall.
 ------------------------------------------------------------------------
-local ns = MBCrafter
+local ns = MB_Companion
 
 local Bridge = {}
 ns.Bridge = Bridge

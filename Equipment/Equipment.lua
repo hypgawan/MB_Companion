@@ -1,5 +1,5 @@
 ------------------------------------------------------------------------
--- MBCrafter - Equipment (data + operations)
+-- MB_Companion - Equipment (data + operations)
 --   * what the bot wears is READ by the client's inspection (NotifyInspect / GetInventoryItemLink,
 --     what MultiBot's own inspect does): the bot must be in the group and within inspect range.
 --     The bridge cannot list equipped items (its exact snapshot only holds the bags).
@@ -9,7 +9,7 @@
 --     "e <item link>" (a whisper), exactly like the old MultiBot chat route.
 -- The window is in EquipmentView.lua.
 ------------------------------------------------------------------------
-local ns = MBCrafter
+local ns = MB_Companion
 local L = ns.L
 local Bridge = ns.Bridge
 local Inv = ns.Inventory

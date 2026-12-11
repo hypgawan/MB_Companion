@@ -1,7 +1,7 @@
 ------------------------------------------------------------------------
--- MBCrafter - Craft: state, recipe data (decorate / enrich), filters, grouping, loading
+-- MB_Companion - Craft: state, recipe data (decorate / enrich), filters, grouping, loading
 ------------------------------------------------------------------------
-local ns = MBCrafter
+local ns = MB_Companion
 local L = ns.L
 local Bridge = ns.Bridge
 local lower = ns.lower

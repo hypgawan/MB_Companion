@@ -1,7 +1,7 @@
 ------------------------------------------------------------------------
--- MBCrafter - Roster view: pure selection page (cards for a party, compact rows for a raid)
+-- MB_Companion - Roster view: pure selection page (cards for a party, compact rows for a raid)
 ------------------------------------------------------------------------
-local ns = MBCrafter
+local ns = MB_Companion
 local L = ns.L
 local Bridge = ns.Bridge
 local Roster = ns.Roster
@@ -70,7 +70,7 @@ function Roster.CreateView(parent)
   view.empty:SetPoint("CENTER", view, "CENTER", 0, 0)
   view.empty:Hide()
 
-  local scroll = CreateFrame("ScrollFrame", "MBCrafterRosterScroll", view, "FauxScrollFrameTemplate")
+  local scroll = CreateFrame("ScrollFrame", "MB_CompanionRosterScroll", view, "FauxScrollFrameTemplate")
   scroll:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -30)
   scroll:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 2)
   view.scroll = scroll

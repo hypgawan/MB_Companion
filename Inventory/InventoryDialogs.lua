@@ -1,7 +1,7 @@
 ------------------------------------------------------------------------
--- MBCrafter - Inventory tab: amount prompt (Shift + click) and confirmation popup (destroy, restart a trade)
+-- MB_Companion - Inventory tab: amount prompt (Shift + click) and confirmation popup (destroy, restart a trade)
 ------------------------------------------------------------------------
-local ns = MBCrafter
+local ns = MB_Companion
 local L = ns.L
 local Inv = ns.Inventory
 local V = ns.InventoryView
@@ -13,14 +13,14 @@ local backdrop = V.internal.backdrop
 local prompt
 local function ensurePrompt()
   if prompt then return prompt end
-  prompt = CreateFrame("Frame", "MBCrafterAmountPrompt", UIParent)
+  prompt = CreateFrame("Frame", "MB_CompanionAmountPrompt", UIParent)
   ns.Size(prompt, 290, 140)
   prompt:SetPoint("CENTER", UIParent, "CENTER", 0, 80)
   prompt:SetFrameStrata("FULLSCREEN_DIALOG")
   prompt:EnableMouse(true)
   backdrop(prompt, 0.97)
   prompt:Hide()
-  tinsert(UISpecialFrames, "MBCrafterAmountPrompt")
+  tinsert(UISpecialFrames, "MB_CompanionAmountPrompt")
 
   prompt.title = prompt:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   prompt.title:SetPoint("TOP", prompt, "TOP", 0, -14)
@@ -28,7 +28,7 @@ local function ensurePrompt()
   prompt.item = prompt:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
   prompt.item:SetPoint("TOP", prompt.title, "BOTTOM", 0, -6)
 
-  prompt.edit = CreateFrame("EditBox", "MBCrafterAmountBox", prompt, "InputBoxTemplate")
+  prompt.edit = CreateFrame("EditBox", "MB_CompanionAmountBox", prompt, "InputBoxTemplate")
   ns.Size(prompt.edit, 70, 20)
   prompt.edit:SetPoint("TOP", prompt.item, "BOTTOM", 0, -10)
   prompt.edit:SetAutoFocus(false)
@@ -87,14 +87,14 @@ Inv.Prompt = V.ShowPrompt
 local confirm
 local function ensureConfirm()
   if confirm then return confirm end
-  confirm = CreateFrame("Frame", "MBCrafterConfirm", UIParent)
+  confirm = CreateFrame("Frame", "MB_CompanionConfirm", UIParent)
   ns.Size(confirm, 340, 170)
   confirm:SetPoint("CENTER", UIParent, "CENTER", 0, 80)
   confirm:SetFrameStrata("FULLSCREEN_DIALOG")
   confirm:EnableMouse(true)
   backdrop(confirm, 0.97)
   confirm:Hide()
-  tinsert(UISpecialFrames, "MBCrafterConfirm")
+  tinsert(UISpecialFrames, "MB_CompanionConfirm")
 
   confirm.title = confirm:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
   confirm.title:SetPoint("TOP", confirm, "TOP", 0, -14)

@@ -1,7 +1,7 @@
 ------------------------------------------------------------------------
--- MBCrafter - Bridge: inventory, item moves, banks, guild bank, stats, item actions, trade
+-- MB_Companion - Bridge: inventory, item moves, banks, guild bank, stats, item actions, trade
 ------------------------------------------------------------------------
-local ns = MBCrafter
+local ns = MB_Companion
 local Bridge = ns.Bridge
 local lower = ns.lower
 local Comm = Bridge.internal.Comm

@@ -1,12 +1,12 @@
 ------------------------------------------------------------------------
--- MBCrafter - Equipment window
+-- MB_Companion - Equipment window
 -- Opened by the small side tab (only visible on the inventory page), docked on the LEFT of the
--- MBCrafter window and parented to the inventory page: it closes with it (any other main tab).
+-- MB_Companion window and parented to the inventory page: it closes with it (any other main tab).
 -- Layout of the original 3.3.5a character window, plus the ammo slot right of the ranged slot.
 --   drop an item from the bags on a slot (or anywhere on the window) -> equip
 --   right-click a slot, or drag it into the bags                      -> unequip
 ------------------------------------------------------------------------
-local ns = MBCrafter
+local ns = MB_Companion
 local L = ns.L
 local Grid = ns.Grid
 local Inv = ns.Inventory

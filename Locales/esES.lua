@@ -1,19 +1,19 @@
 ------------------------------------------------------------------------
--- MBCrafter - Español (España / Latinoamérica)
+-- MB_Companion - Español (España / Latinoamérica)
 -- Keys are identifiers; the text is what the player sees. Placeholders
 -- (%d / %s) must keep the SAME order and types as in enUS.lua.
 -- Any key missing here silently falls back to the enUS text.
 ------------------------------------------------------------------------
 local AceLocale = LibStub("AceLocale-3.0")
 -- The same text is used for esMX clients.
-local L = AceLocale:NewLocale("MBCrafter", "esES") or AceLocale:NewLocale("MBCrafter", "esMX")
+local L = AceLocale:NewLocale("MB_Companion", "esES") or AceLocale:NewLocale("MB_Companion", "esMX")
 if not L then return end
 
-L["TITLE"] = "MBCrafter - Artesanía de los bots"
+L["TITLE"] = "MB Companion"
 L["TAB_GROUP"] = "Grupo"
 L["TAB_CRAFT"] = "Artesanía"
 L["TAB_CRAFT_DISABLED"] = "Selecciona primero un bot."
-L["BUTTON_TIP"] = "MBCrafter"
+L["BUTTON_TIP"] = "MB Companion"
 L["BUTTON_TIP_1"] = "Clic izquierdo: abrir / cerrar"
 L["BUTTON_TIP_2"] = "Arrastrar: mover este botón"
 L["BUTTON_TIP_3"] = "Clic derecho: bloquear / desbloquear"

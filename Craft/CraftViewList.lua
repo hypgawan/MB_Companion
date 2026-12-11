@@ -1,7 +1,7 @@
 ------------------------------------------------------------------------
--- MBCrafter - Craft view, body: collapsible recipe list (left) and recipe detail pane (right)
+-- MB_Companion - Craft view, body: collapsible recipe list (left) and recipe detail pane (right)
 ------------------------------------------------------------------------
-local ns = MBCrafter
+local ns = MB_Companion
 local L = ns.L
 local Craft = ns.Craft
 local LEFT_W = Craft.internal.LEFT_W
@@ -21,7 +21,7 @@ function Craft.BuildBodyView(view)
   backdrop(listBox, 0.55)
   view.listBox = listBox
 
-  local scroll = CreateFrame("ScrollFrame", "MBCrafterRecipeScroll", listBox, "FauxScrollFrameTemplate")
+  local scroll = CreateFrame("ScrollFrame", "MB_CompanionRecipeScroll", listBox, "FauxScrollFrameTemplate")
   scroll:SetPoint("TOPLEFT", listBox, "TOPLEFT", 4, -4)
   scroll:SetPoint("BOTTOMRIGHT", listBox, "BOTTOMRIGHT", -26, 4)
   scroll:SetScript("OnVerticalScroll", function(self, offset)
@@ -167,7 +167,7 @@ function Craft.BuildBodyView(view)
   ns.Size(d.minus, 24, 22)
   d.minus:SetPoint("LEFT", d.qtyLabel, "RIGHT", 10, 0)
   d.minus:SetText("-")
-  d.qtyBox = CreateFrame("EditBox", "MBCrafterQtyBox", d, "InputBoxTemplate")
+  d.qtyBox = CreateFrame("EditBox", "MB_CompanionQtyBox", d, "InputBoxTemplate")
   ns.Size(d.qtyBox, 46, 20)
   d.qtyBox:SetPoint("LEFT", d.minus, "RIGHT", 8, 0)
   d.qtyBox:SetAutoFocus(false)

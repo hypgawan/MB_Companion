@@ -1,8 +1,8 @@
 ------------------------------------------------------------------------
--- MBCrafter - Bridge: wrappers on MultiBot's global OnBridge* response callbacks
+-- MB_Companion - Bridge: wrappers on MultiBot's global OnBridge* response callbacks
 -- (consume what is ours, observe the rest, forward everything else untouched)
 ------------------------------------------------------------------------
-local ns = MBCrafter
+local ns = MB_Companion
 local Bridge = ns.Bridge
 local lower = ns.lower
 local PROBE_ITEM = Bridge.internal.PROBE_ITEM
