@@ -53,6 +53,7 @@ function Craft.BuildBodyView(view)
     row.count:SetJustifyH("RIGHT")
     row.text = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     row.text:SetJustifyH("LEFT")
+    ns.Sound.Hook(row, "select")
     row:SetScript("OnClick", function(self)
       local e = self.entry
       if not e then return end

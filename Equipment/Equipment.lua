@@ -18,6 +18,12 @@ local lower = ns.lower
 
 local Eq = {}
 ns.Equipment = Eq
+
+-- a refused action: say why in the status line, and make the error sound
+local function refuse(text)
+  Inv.SetStatus(text)
+  ns.Sound.Play("error")
+end
 Eq.open = false
 Eq.state = {}          -- [lower(bot)] = { items = { [clientSlot] = { itemId =, link = } }, reachable =, read =, ammo = }
 
@@ -135,7 +141,7 @@ local function readUnit(st, unit)
     local link = GetInventoryItemLink(unit, s.id)
     local id = itemIdOf(link)
     if id then
-      items[s.id] = { itemId = id, link = link, hyperlink = string.match(link, "|H(item:[^|]+)|h") }
+      items[s.id] = { itemId = id, link = link, hyperlink = string.match(link, "|H(item:[^|]+)|h"), fromInspect = true }
     end
   end
   -- nothing at all right after the inspection started is more likely "not received yet" than a naked bot
@@ -200,6 +206,27 @@ events:SetScript("OnEvent", function()
   if Eq.pending then ns.After(0.1, Eq.ReadPending) end
 end)
 
+-- Diagnostic (/mbc equip): what the client really receives for each worn item. Items whose stats
+-- come from a random suffix ("of the Monkey", dungeon satchels...) only show them when the link
+-- carries a suffix id (the 7th field of the item string); suffix=0 means the client was not told.
+function Eq.Debug()
+  local bot = Inv.bot
+  if not bot then ns.Print("equipment debug: no bot selected") return end
+  local unit = Eq.UnitFor(bot)
+  ns.Print("equipment debug: " .. bot .. ", unit=" .. tostring(unit) .. ", in range=" .. tostring(inspectable(unit)))
+  if not inspectable(unit) then return end
+  for _, s in ipairs(Eq.SLOTS) do
+    local link = s.id ~= 0 and GetInventoryItemLink(unit, s.id) or nil
+    if link then
+      local str = string.match(link, "item:[%-%d:]+") or "?"
+      local f = {}
+      for v in string.gmatch(str, "[^:]+") do f[#f + 1] = v end
+      ns.Print(string.format("  slot %d %s: item %s enchant=%s suffix=%s unique=%s  %s",
+        s.id, Eq.SlotLabel(s), tostring(f[2]), tostring(f[3]), tostring(f[8]), tostring(f[9]), (string.gsub(str, "|", "||"))))
+    end
+  end
+end
+
 ------------------------------------------------------------------------
 -- Equip (drag & drop or right-click in the bags)
 ------------------------------------------------------------------------
@@ -214,13 +241,13 @@ function Eq.EquipFromInventory(d, slotId)
   if not d or not d.itemId or not Inv.bot then return end
   local kind, slots = Eq.Classify(d.itemId)
   if kind == "ammo" then return Eq.EquipAmmo(d) end
-  if kind == "bag" then Inv.SetStatus(L.EQ_BAG_UNSUPPORTED) return end
-  if kind == "none" then Inv.SetStatus(L.EQ_NOT_EQUIPPABLE) return end
-  if slotId and slots and not contains(slots, slotId) then Inv.SetStatus(L.EQ_WRONG_SLOT) return end
-  if not Bridge.CanEquip() then Inv.SetStatus(L.EQ_EQUIP_UNAVAILABLE) return end
+  if kind == "bag" then refuse(L.EQ_BAG_UNSUPPORTED) return end
+  if kind == "none" then refuse(L.EQ_NOT_EQUIPPABLE) return end
+  if slotId and slots and not contains(slots, slotId) then refuse(L.EQ_WRONG_SLOT) return end
+  if not Bridge.CanEquip() then refuse(L.EQ_EQUIP_UNAVAILABLE) return end
   local cur = Inv.ItemAt(d.bag, d.slot)
   if not cur or cur.itemId ~= d.itemId then
-    Inv.SetStatus(ns.ReasonText("SOURCE_STALE"))
+    refuse(ns.ReasonText("SOURCE_STALE"))
     Inv.Refresh()
     return
   end
@@ -231,7 +258,7 @@ function Eq.EquipFromInventory(d, slotId)
     Inv.RefreshSoon(2)               -- the result observer refreshes earlier
   else
     pendingEquip[key] = nil
-    Inv.SetStatus(L.INV_REQUEST_FAILED)
+    refuse(L.INV_REQUEST_FAILED)
   end
 end
 
@@ -269,11 +296,12 @@ function Eq.EquipAmmo(d)
   if Bridge.WhisperCommand(bot, "e " .. link) then
     Eq.Get(bot).items[0] = { itemId = d.itemId, sent = true }
     Inv.SetStatus(L.EQ_AMMO_SENT)
+    ns.Sound.Play("equip")
     Inv.RefreshSoon(1.5)
     Eq.Notify()
   else
     hideUntil[lower(bot)] = nil
-    Inv.SetStatus(L.INV_REQUEST_FAILED)
+    refuse(L.INV_REQUEST_FAILED)
   end
 end
 
@@ -285,13 +313,13 @@ function Eq.Unequip(slotId)
   if not bot then return end
   local it = Eq.Get(bot).items[slotId]
   if not it or not it.itemId then return end
-  if slotId == 0 then Inv.SetStatus(L.EQ_AMMO_NO_UNEQUIP) return end
-  if not Bridge.CanUnequip() then Inv.SetStatus(L.EQ_UNEQUIP_UNAVAILABLE) return end
+  if slotId == 0 then refuse(L.EQ_AMMO_NO_UNEQUIP) return end
+  if not Bridge.CanUnequip() then refuse(L.EQ_UNEQUIP_UNAVAILABLE) return end
   if Bridge.Unequip(bot, slotId - 1, it.itemId) then
     Inv.SetStatus(L.EQ_UNEQUIP_REQUESTED)
     Inv.RefreshSoon(2)
   else
-    Inv.SetStatus(L.INV_REQUEST_FAILED)
+    refuse(L.INV_REQUEST_FAILED)
   end
 end
 
@@ -347,6 +375,7 @@ end
 function Eq.Open()
   if not Inv.bot then return end
   Eq.open = true
+  ns.Sound.Play("paneOpen")
   Eq.EnsureView()
   Eq.view:Show()
   Eq.Refresh()
@@ -359,6 +388,7 @@ function Eq.Close(skipTabs)
   Eq.open = false
   Eq.pending = nil
   if Eq.view then Eq.view:Hide() end
+  if not skipTabs then ns.Sound.Play("paneClose") end      -- not when leaving the page: the tab sound is enough
   if not skipTabs and ns.UI and ns.UI.UpdateTabs then ns.UI.UpdateTabs() end
 end
 

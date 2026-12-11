@@ -6,7 +6,7 @@
 ------------------------------------------------------------------------
 MBCrafter = MBCrafter or {}
 local ns = MBCrafter
-ns.version = "0.7.0"
+ns.version = "0.8.0"
 
 ------------------------------------------------------------------------
 -- Localisation: strings live in Locales/*.lua (AceLocale-3.0).
@@ -103,6 +103,7 @@ local defaults = {
   inv = { separate = false, hidden = { ["KEYRING:255"] = true } },  -- inventory tab
   layout = "auto",        -- auto | party | raid
   showUnverified = true,  -- show members that could not be verified as bots
+  sounds = true,          -- interface sound effects (Sound.lua)
 }
 
 local function merge(dst, src)

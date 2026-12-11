@@ -99,6 +99,8 @@ function UI.Create()
   panelBackdrop(f)
   f:Hide()
   tinsert(UISpecialFrames, "MBCrafterFrame")
+  f:HookScript("OnShow", function() ns.Sound.Play("open") end)
+  f:HookScript("OnHide", function() ns.Sound.Play("close") end)    -- also Escape and the launcher
 
   f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
   f.title:SetPoint("TOP", f, "TOP", 0, -14)
@@ -106,6 +108,7 @@ function UI.Create()
 
   f.close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
   f.close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -4, -4)
+  f.close:SetScript("OnClick", function() f:Hide() end)           -- the sound is ours (OnHide)
 
   local content = CreateFrame("Frame", nil, f)
   content:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -42)
@@ -122,6 +125,7 @@ function UI.Create()
   f.tabGroup = makeTab(f, 1, "Interface\\Icons\\INV_Misc_GroupLooking", L.TAB_GROUP)
   f.tabCraft = makeTab(f, 2, "Interface\\Icons\\Trade_Engineering", L.TAB_CRAFT)
   f.tabInv = makeTab(f, 3, "Interface\\Icons\\INV_Misc_Bag_08", L.TAB_INVENTORY)
+  for _, t in ipairs({ f.tabGroup, f.tabCraft, f.tabInv }) do ns.Sound.Hook(t, "tab") end
 
   f.tabGroup:SetScript("OnClick", function() UI.ShowTab("group") end)
   f.tabCraft:SetScript("OnClick", function()
@@ -158,12 +162,12 @@ function UI.Create()
   end)
   f.tabInv:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-  -- equipment: a smaller tab, lower on the right edge, only on the inventory page
+  -- equipment: a smaller tab hanging under the bottom-left corner, only on the inventory page
   f.tabEquip = makeTab(f, 1, "Interface\\Icons\\INV_Helmet_01", "")
   f.tabEquip:ClearAllPoints()
-  f.tabEquip:SetPoint("BOTTOMLEFT", f, "BOTTOMRIGHT", -2, 44)
-  ns.Size(f.tabEquip, 46, 46)
-  ns.Size(f.tabEquip.icon, 28, 28)
+  f.tabEquip:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 12, 2)      -- under the frame, bottom left
+  ns.Size(f.tabEquip, 42, 42)
+  ns.Size(f.tabEquip.icon, 26, 26)
   f.tabEquip.icon:ClearAllPoints()
   f.tabEquip.icon:SetPoint("CENTER", f.tabEquip, "CENTER", 0, 0)
   f.tabEquip.label:Hide()
@@ -370,9 +374,77 @@ function UI.CreateButton()
   end)
   b:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
+  -- "sell everything sellable" for every bot of the group, right of the launcher (it follows it)
+  b.sell = CreateFrame("Button", nil, b)
+  ns.Size(b.sell, 40, 40)
+  b.sell:SetPoint("LEFT", b, "RIGHT", 2, 0)
+  b.sell.icon = b.sell:CreateTexture(nil, "ARTWORK")
+  b.sell.icon:SetPoint("TOPLEFT", b.sell, "TOPLEFT", 5, -5)
+  b.sell.icon:SetPoint("BOTTOMRIGHT", b.sell, "BOTTOMRIGHT", -5, 5)
+  b.sell.icon:SetTexture("Interface\\Icons\\INV_Misc_Coin_01")
+  b.sell:SetBackdrop({
+    edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 12,
+    insets = { left = 3, right = 3, top = 3, bottom = 3 },
+  })
+  b.sell:SetBackdropBorderColor(0.9, 0.8, 0.3, 1)
+  local shl = b.sell:CreateTexture(nil, "HIGHLIGHT")
+  shl:SetAllPoints()
+  shl:SetTexture(1, 1, 1, 0.2)
+  b.sell:SetScript("OnClick", function() UI.SellAllGroup() end)
+  b.sell:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(L.INV_ACT_SELL, 1, 0.82, 0)
+    GameTooltip:AddLine(L.SELLGROUP_TIP, 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  b.sell:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
   ns.SetShown(b, ns.db.button.shown ~= false)
   UI.button = b
   return b
+end
+
+-- One "sell everything sellable" request per verified bot of the group (never a human player),
+-- the very request of the inventory page's sell button, a little apart so the bridge's rate
+-- limit is not hit.
+local function screenMessage(text)
+  if UIErrorsFrame and UIErrorsFrame.AddMessage then UIErrorsFrame:AddMessage(text, 1, 0.82, 0) end
+end
+
+function UI.SellAllGroup()
+  if not ns.Bridge.CanBulkSell() then
+    screenMessage(L.INV_SELL_UNAVAILABLE)
+    ns.Sound.Play("error")
+    return
+  end
+  Roster.Rebuild()
+  local function run()
+    Roster.Rebuild()
+    local bots = {}
+    for _, m in ipairs(Roster.all) do
+      if ns.Bridge.botCache[ns.lower(m.name)] == true then bots[#bots + 1] = m.name end
+    end
+    if #bots == 0 then
+      screenMessage(L.SELLGROUP_NONE)
+      ns.Sound.Play("error")
+      return
+    end
+    ns.Sound.Play("coin")
+    local sent = 0
+    for i, name in ipairs(bots) do
+      ns.After((i - 1) * 0.4, function()
+        if ns.Bridge.BulkAction(name, "SELL_VENDOR") then sent = sent + 1 end
+        if i == #bots then screenMessage(string.format(L.SELLGROUP_REQUESTED, sent)) end
+      end)
+    end
+  end
+  if Roster.pending > 0 then          -- some members are not checked yet: check, then go
+    screenMessage(L.SELLGROUP_CHECKING)
+    Roster.Refresh()
+    ns.After(2.5, run)
+  else
+    run()
+  end
 end
 
 ------------------------------------------------------------------------
@@ -385,6 +457,16 @@ SlashCmdList["MBCRAFTER"] = function(msg)
   local cmd, arg = string.match(msg, "^(%S*)%s*(%S*)")
   if cmd == "" or cmd == "toggle" then
     UI.Toggle()
+  elseif cmd == "sound" then
+    if arg == "test" then
+      ns.Sound.Test()
+    else
+      ns.db.sounds = (arg ~= "off")
+      ns.Print(ns.db.sounds and "sounds: on" or "sounds: off")
+      ns.Sound.Play("click")
+    end
+  elseif cmd == "equip" then
+    ns.Equipment.Debug()          -- diagnostic: what the client receives for the worn items
   elseif cmd == "button" then
     local b = UI.CreateButton()
     ns.db.button.shown = not b:IsShown()

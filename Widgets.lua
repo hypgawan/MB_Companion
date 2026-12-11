@@ -94,6 +94,7 @@ local function ensureMenu()
     row.text:SetPoint("LEFT", row, "LEFT", 14, 0)
     row.text:SetPoint("RIGHT", row, "RIGHT", 0, 0)
     row.text:SetJustifyH("LEFT")
+    ns.Sound.Hook(row, "select")
     row:SetScript("OnClick", function(self)
       local owner = current
       local item = self.item
@@ -180,6 +181,7 @@ function ns.CreateDropdown(parent, width, placeholder)
   end
 
   b:SetScript("OnClick", function(self) openMenu(self) end)
+  ns.Sound.Hook(b, "click")
   b:SetScript("OnHide", function(self) if current == self then ns.CloseMenu() end end)
   return b
 end

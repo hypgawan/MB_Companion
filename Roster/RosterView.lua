@@ -129,6 +129,7 @@ function Roster.CreateView(parent)
       local hl = chip:CreateTexture(nil, "HIGHLIGHT")
       hl:SetAllPoints()
       hl:SetTexture(1, 1, 1, 0.12)
+      ns.Sound.Hook(chip, "select")
       chip:SetScript("OnClick", function(self)
         if self.skill and card.member then
           ns.OpenCraft(card.member.name, self.skill.skillId)
@@ -147,6 +148,7 @@ function Roster.CreateView(parent)
       card.profs[p] = chip
     end
 
+    ns.Sound.Hook(card, "select")
     card:SetScript("OnClick", function(self)
       if self.member then ns.SelectBot(self.member.name) end
     end)
@@ -188,6 +190,7 @@ function Roster.CreateView(parent)
     row.group:SetPoint("RIGHT", row, "RIGHT", -8, 0)
     row.group:SetJustifyH("RIGHT")
 
+    ns.Sound.Hook(row, "select")
     row:SetScript("OnClick", function(self)
       if self.member then ns.SelectBot(self.member.name) end
     end)

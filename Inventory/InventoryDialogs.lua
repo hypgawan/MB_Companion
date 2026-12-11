@@ -61,6 +61,7 @@ local function ensurePrompt()
   prompt.edit:SetScript("OnEnterPressed", accept)
   prompt.edit:SetScript("OnEscapePressed", function() prompt:Hide() end)
   prompt.accept = accept
+  prompt:HookScript("OnShow", function() ns.Sound.Play("popup") end)
   return prompt
 end
 
@@ -124,6 +125,7 @@ local function ensureConfirm()
   confirm.no:SetPoint("BOTTOMRIGHT", confirm, "BOTTOMRIGHT", -36, 14)
   confirm.no:SetText(CANCEL or "Cancel")
   confirm.no:SetScript("OnClick", function() confirm:Hide() end)
+  confirm:HookScript("OnShow", function() ns.Sound.Play("popup") end)
   return confirm
 end
 

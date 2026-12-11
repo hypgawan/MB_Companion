@@ -24,6 +24,20 @@ local skillsQueue = Bridge.internal.skillsQueue
 ------------------------------------------------------------------------
 local wrappers = {}   -- name -> wrapper function currently installed
 
+-- Sounds of server results. Only while our window is open (they also arrive for actions started
+-- from MultiBot's own windows).
+local function resultSound(kind, status, moved)
+  local S = ns.Sound
+  if not S then return end
+  if status == "ERR" then
+    S.Play("error", true)
+  elseif status == "OK" then
+    if kind == "Sell" or (kind == "SELL" and (tonumber(moved) or 0) > 0) then S.Play("coin", true)
+    elseif kind == "Equip" then S.Play("equip", true)
+    elseif kind == "Unequip" or kind == "MOVE" or kind == "DEPOSIT" then S.Play("drop", true) end
+  end
+end
+
 local function install(name, build)
   if not MultiBot then return end
   local current = MultiBot[name]
@@ -83,7 +97,10 @@ function Bridge.EnsureInstalled()
     return function(botName, status, reason, srcBag, srcSlot, dstBag, dstSlot, command, ...)
       local token = type(command) == "table" and command.token or nil
       local once = token and movePending[token]
-      if once then once(status, reason) end
+      if once then
+        once(status, reason)
+        if status == "ERR" then resultSound("MOVE", status) end     -- our own move failed
+      end
       if orig then return orig(botName, status, reason, srcBag, srcSlot, dstBag, dstSlot, command, ...) end
     end
   end)
@@ -99,6 +116,10 @@ function Bridge.EnsureInstalled()
           local ok, err = pcall(o, botName, action, itemId, result, reason, moved, command)
           if not ok then geterrorhandler()(err) end
         end
+        local sellAction = (action == "SELL_VENDOR" or action == "SELL_GREY")
+        local moveAction = (action == "BANK_DEPOSIT" or action == "GBANK_DEPOSIT"
+                            or action == "BANK_WITHDRAW" or action == "GBANK_WITHDRAW")
+        resultSound(sellAction and "SELL" or (moveAction and "DEPOSIT" or "OTHER"), result, moved)
       end
       if orig then return orig(botName, action, itemId, result, reason, moved, command, ...) end
     end
@@ -137,6 +158,7 @@ function Bridge.EnsureInstalled()
           local ok, err = pcall(o, kind, botName, status, reason, srcBag, srcSlot, srcItemId)
           if not ok then geterrorhandler()(err) end
         end
+        resultSound(kind, status)
         if orig then return orig(botName, status, reason, srcBag, srcSlot, srcItemId, ...) end
       end
     end)
@@ -149,6 +171,7 @@ function Bridge.EnsureInstalled()
         local ok, err = pcall(o, botName, status, reason, srcBag, srcSlot, srcItemId, srcCount, tradeSlot)
         if not ok then geterrorhandler()(err) end
       end
+      resultSound("DEPOSIT", status)
       if orig then return orig(botName, status, reason, srcBag, srcSlot, srcItemId, srcCount, tradeSlot, command, ...) end
     end
   end)

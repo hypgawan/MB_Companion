@@ -75,6 +75,8 @@ finishJob = function(job, why)
     else return string.format(L.CRAFT_FAILED, ns.ReasonText(why), done, job.total) end
   end
   setStatus(job.bot, message(job.done))
+  if why == "DONE" then ns.Sound.Play("done", true)
+  elseif why ~= "STOPPED" then ns.Sound.Play("error", true) end
 
   -- Wait until the last cast is over, then verify against the server.
   local wait = 0.8
@@ -179,6 +181,7 @@ function Craft.BuyMissing(r, qty)
 
   if total == 0 then setStatus(bot, L.BUY_NOTHING) return end
   setStatus(bot, sent > 0 and L.BUY_REQUESTED or L.BUY_REQUEST_FAILED)
+  ns.Sound.Play(sent > 0 and "coin" or "error")
   if sent == 0 then return end
 
   -- refresh the reagent counts once the bot had time to buy

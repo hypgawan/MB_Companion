@@ -36,7 +36,15 @@ local function slotTooltip(self)
   local d = self.data
   GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
   if d and d.itemId then
-    GameTooltip:SetHyperlink(d.hyperlink or ("item:" .. d.itemId))
+    -- Same call as Blizzard's inspect window: the client knows the item as the bot wears it
+    -- (random suffix stats, enchant, gems). A bare item id would lose them. Out of range, or when
+    -- the data did not come from the inspection: fall back to the link / the id.
+    local shown = false
+    local unit = d.fromInspect and d.slotId ~= 0 and Eq.UnitFor(Inv.bot) or nil
+    if unit and Eq.Get(Inv.bot).reachable then
+      shown = GameTooltip:SetInventoryItem(unit, d.slotId) and true or false
+    end
+    if not shown then GameTooltip:SetHyperlink(d.hyperlink or ("item:" .. d.itemId)) end
     if d.slotId ~= 0 then GameTooltip:AddLine(L.EQ_CLICK_UNEQUIP, 0.6, 0.8, 1, true) end
   else
     GameTooltip:AddLine(Eq.SlotLabel(self.slotDef), 1, 1, 1)
@@ -99,7 +107,7 @@ function Eq.EnsureView()
       local it = st.items[s.id]
       local d = it and it.itemId and {
         kind = "equip", slotId = s.id, itemId = it.itemId, count = 1,
-        draggable = (s.id ~= 0), hyperlink = it.hyperlink,
+        draggable = (s.id ~= 0), hyperlink = it.hyperlink, fromInspect = it.fromInspect,
       } or nil
       Grid.SetSlot(b, d)
       ns.SetShown(b.ghost, d == nil)

@@ -8,7 +8,7 @@
 ## Notes-deDE: Gruppenfenster und Handwerksoberfläche für Bots (benötigt MultiBot Chatless + mod-multibot-bridge).
 ## Notes-esES: Ventana de grupo e interfaz de artesanía para bots (requiere MultiBot Chatless + mod-multibot-bridge).
 ## Author: you
-## Version: 0.7.0
+## Version: 0.8.0
 ## Dependencies: MultiBot
 ## SavedVariables: MBCrafterDB
 
@@ -22,6 +22,7 @@ Locales\frFR.lua
 Locales\enGB.lua
 
 Core.lua
+Sound.lua
 Widgets.lua
 
 Bridge\Bridge.lua
