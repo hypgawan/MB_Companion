@@ -1,7 +1,7 @@
 ------------------------------------------------------------------------
--- MBCrafter - Craft view, rendering: header / list / detail refresh and view:Update
+-- MB_Companion - Craft view, rendering: header / list / detail refresh and view:Update
 ------------------------------------------------------------------------
-local ns = MBCrafter
+local ns = MB_Companion
 local L = ns.L
 local Bridge = ns.Bridge
 local Craft = ns.Craft

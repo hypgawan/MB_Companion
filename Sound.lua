@@ -1,5 +1,5 @@
 ------------------------------------------------------------------------
--- MBCrafter - Sound effects
+-- MB_Companion - Sound effects
 -- Every interaction asks for a KEY here; the table below is the only place that says what each
 -- key sounds like. The values are sound names of the 3.3.5a client (PlaySound): the client's own
 -- UI sounds, so they follow the player's "Sound effects" volume. An unknown name is silently
@@ -7,13 +7,13 @@
 --   /mbc sound on|off   switch the addon's sounds (saved)
 --   /mbc sound test     play every key, with its name in the chat
 ------------------------------------------------------------------------
-local ns = MBCrafter
+local ns = MB_Companion
 
 local Sound = {}
 ns.Sound = Sound
 
 Sound.KEYS = {
-  open      = "igCharacterInfoOpen",          -- the MBCrafter window opens
+  open      = "igCharacterInfoOpen",          -- the MB_Companion window opens
   close     = "igCharacterInfoClose",
   paneOpen  = "igBackPackOpen",               -- bank / guild bank / trade / equipment window opens
   paneClose = "igBackPackClose",
@@ -40,7 +40,7 @@ function Sound.Enabled()
   return not (ns.db and ns.db.sounds == false)
 end
 
--- background = true: only while the MBCrafter window is open (results of requests that may
+-- background = true: only while the MB_Companion window is open (results of requests that may
 -- arrive for actions started elsewhere, e.g. from MultiBot's own windows)
 function Sound.Play(key, background)
   if not Sound.Enabled() then return end

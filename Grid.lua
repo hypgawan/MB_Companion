@@ -1,5 +1,5 @@
 ------------------------------------------------------------------------
--- MBCrafter - Grid
+-- MB_Companion - Grid
 -- WoW-style item slots (same bevelled frame, quality glow and stack count as
 -- the real bags) + a small drag & drop controller.
 --
@@ -7,7 +7,7 @@
 -- Like MultiBot's own inventory window we draw a ghost icon that follows the
 -- cursor, and look at the frame under the mouse when the button is released.
 ------------------------------------------------------------------------
-local ns = MBCrafter
+local ns = MB_Companion
 local L = ns.L
 
 local Grid = {}

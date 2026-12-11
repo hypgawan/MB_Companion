@@ -1,12 +1,12 @@
 ------------------------------------------------------------------------
--- MBCrafter - Inventory tab (view)
+-- MB_Companion - Inventory tab (view)
 --   left : the bot's bags (one combined grid, or one block per bag)
 --   right: bank / guild bank / trade window, picked with the icon tabs under it
 --   header: bag bar, then the bot's free slots and money; the item actions sit under the bags
 -- Drag & drop: inventory -> inventory moves, inventory -> bank deposits,
 -- bank -> inventory withdraws (Shift: choose the amount).
 ------------------------------------------------------------------------
-local ns = MBCrafter
+local ns = MB_Companion
 local L = ns.L
 local Bridge = ns.Bridge
 local Grid = ns.Grid
@@ -76,11 +76,11 @@ function V.CreateView(parent)
   view.botLabel:SetWidth(150)
   view.botLabel:SetJustifyH("LEFT")
 
-  view.separate = CreateFrame("CheckButton", "MBCrafterInvSeparate", view, "UICheckButtonTemplate")
+  view.separate = CreateFrame("CheckButton", "MB_CompanionInvSeparate", view, "UICheckButtonTemplate")
   ns.Size(view.separate, 24, 24)
   view.separate:SetPoint("LEFT", view.botLabel, "RIGHT", 4, 0)
-  _G["MBCrafterInvSeparateText"]:SetText(L.INV_SEPARATE)
-  _G["MBCrafterInvSeparateText"]:SetFontObject(GameFontHighlightSmall)
+  _G["MB_CompanionInvSeparateText"]:SetText(L.INV_SEPARATE)
+  _G["MB_CompanionInvSeparateText"]:SetFontObject(GameFontHighlightSmall)
   view.separate:SetScript("OnClick", function(self)
     ns.db.inv.separate = self:GetChecked() and true or false
     view:Update()
@@ -174,7 +174,7 @@ function V.CreateView(parent)
     view.actionButtons[n] = b
   end
 
-  view.invScroll, view.invChild = makeScroll("MBCrafterInvScroll", left, -6, 6)
+  view.invScroll, view.invChild = makeScroll("MB_CompanionInvScroll", left, -6, 6)
   view.invScroll.dropInfo = view.invDrop
   view.invChild.dropInfo = view.invDrop
   view.invMsg = left:CreateFontString(nil, "OVERLAY", "GameFontDisable")
@@ -199,7 +199,7 @@ function V.CreateView(parent)
   view.bankSub = right:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   view.bankSub:SetPoint("TOPLEFT", right, "TOPLEFT", 10, -24)
 
-  view.bankScroll, view.bankChild = makeScroll("MBCrafterBankScroll", right, -42, 36)
+  view.bankScroll, view.bankChild = makeScroll("MB_CompanionBankScroll", right, -42, 36)
   view.bankScroll.dropInfo = view.bankDrop
   view.bankChild.dropInfo = view.bankDrop
   view.bankMsg = right:CreateFontString(nil, "OVERLAY", "GameFontDisable")

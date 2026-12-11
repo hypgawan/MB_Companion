@@ -1,7 +1,7 @@
 ------------------------------------------------------------------------
--- MBCrafter - Main window, side tabs, movable launcher button, slash
+-- MB_Companion - Main window, side tabs, movable launcher button, slash
 ------------------------------------------------------------------------
-local ns = MBCrafter
+local ns = MB_Companion
 local L = ns.L
 local Bridge = ns.Bridge
 local Roster = ns.Roster
@@ -78,7 +78,7 @@ end
 function UI.Create()
   if UI.frame then return UI.frame end
 
-  local f = CreateFrame("Frame", "MBCrafterFrame", UIParent)
+  local f = CreateFrame("Frame", "MB_CompanionFrame", UIParent)
   ns.Size(f, WIDTH, HEIGHT)
   local w = ns.db.window
   f:SetPoint(w.point or "CENTER", UIParent, w.relPoint or w.point or "CENTER", w.x or 0, w.y or 0)
@@ -98,7 +98,7 @@ function UI.Create()
   end)
   panelBackdrop(f)
   f:Hide()
-  tinsert(UISpecialFrames, "MBCrafterFrame")
+  tinsert(UISpecialFrames, "MB_CompanionFrame")
   f:HookScript("OnShow", function() ns.Sound.Play("open") end)
   f:HookScript("OnHide", function() ns.Sound.Play("close") end)    -- also Escape and the launcher
 
@@ -320,7 +320,7 @@ end
 function UI.CreateButton()
   if UI.button then return UI.button end
   local db = ns.db.button
-  local b = CreateFrame("Button", "MBCrafterLauncher", UIParent)
+  local b = CreateFrame("Button", "MB_CompanionLauncher", UIParent)
   ns.Size(b, 40, 40)
   b:SetFrameStrata("MEDIUM")
   b:SetMovable(true)
@@ -450,9 +450,10 @@ end
 ------------------------------------------------------------------------
 -- Slash commands
 ------------------------------------------------------------------------
-SLASH_MBCRAFTER1 = "/mbcraft"
-SLASH_MBCRAFTER2 = "/mbc"
-SlashCmdList["MBCRAFTER"] = function(msg)
+SLASH_MB_COMPANION1 = "/mbc"
+SLASH_MB_COMPANION2 = "/mbcompanion"
+SLASH_MB_COMPANION3 = "/mbcraft"          -- the former name of the addon
+SlashCmdList["MB_COMPANION"] = function(msg)
   msg = lower(msg or "")
   local cmd, arg = string.match(msg, "^(%S*)%s*(%S*)")
   if cmd == "" or cmd == "toggle" then
@@ -520,7 +521,7 @@ end
 
 ev:SetScript("OnEvent", function(_, event, arg1)
   if event == "ADDON_LOADED" then
-    if arg1 ~= "MBCrafter" then return end
+    if arg1 ~= "MB_Companion" then return end
     ns.InitDB()
     Bridge.EnsureInstalled()
     UI.CreateButton()

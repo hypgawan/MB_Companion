@@ -1,11 +1,11 @@
 ------------------------------------------------------------------------
--- MBCrafter - Inventory (data + operations)
+-- MB_Companion - Inventory (data + operations)
 --   * exact snapshot of the bot's bags (bag bar + every slot)
 --   * move / merge / swap between slots (drag & drop)
 -- Banks live in InventoryBank, the trade window in InventoryTrade, item actions and
 -- click / drop handling in InventoryActions. The view lives in InventoryView.lua.
 ------------------------------------------------------------------------
-local ns = MBCrafter
+local ns = MB_Companion
 local L = ns.L
 local Bridge = ns.Bridge
 local lower = ns.lower

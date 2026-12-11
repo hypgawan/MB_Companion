@@ -1,7 +1,7 @@
 ------------------------------------------------------------------------
--- MBCrafter - Bridge: skills, recipes, craft and reagent purchase
+-- MB_Companion - Bridge: skills, recipes, craft and reagent purchase
 ------------------------------------------------------------------------
-local ns = MBCrafter
+local ns = MB_Companion
 local Bridge = ns.Bridge
 local lower = ns.lower
 local Comm = Bridge.internal.Comm

@@ -1,7 +1,7 @@
 ------------------------------------------------------------------------
--- MBCrafter - Inventory: bank and guild bank listings, deposit, withdraw (also into a chosen slot)
+-- MB_Companion - Inventory: bank and guild bank listings, deposit, withdraw (also into a chosen slot)
 ------------------------------------------------------------------------
-local ns = MBCrafter
+local ns = MB_Companion
 local L = ns.L
 local Bridge = ns.Bridge
 local Inv = ns.Inventory

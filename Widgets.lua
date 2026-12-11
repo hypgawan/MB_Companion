@@ -1,9 +1,9 @@
 ------------------------------------------------------------------------
--- MBCrafter - Widgets
+-- MB_Companion - Widgets
 -- Small custom dropdown (the stock UIDropDownMenu API changed its
 -- argument order between 3.3.5 and later clients, so we avoid it).
 ------------------------------------------------------------------------
-local ns = MBCrafter
+local ns = MB_Companion
 
 local MENU_ROW, MENU_MAX = 16, 18
 local menu, catcher

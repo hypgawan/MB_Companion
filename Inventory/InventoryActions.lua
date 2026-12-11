@@ -1,7 +1,7 @@
 ------------------------------------------------------------------------
--- MBCrafter - Inventory: item actions (use, destroy, bulk sell, open), click and drag & drop handling
+-- MB_Companion - Inventory: item actions (use, destroy, bulk sell, open), click and drag & drop handling
 ------------------------------------------------------------------------
-local ns = MBCrafter
+local ns = MB_Companion
 local L = ns.L
 local Bridge = ns.Bridge
 local Grid = ns.Grid

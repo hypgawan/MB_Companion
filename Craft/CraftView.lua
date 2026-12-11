@@ -1,8 +1,8 @@
 ------------------------------------------------------------------------
--- MBCrafter - Craft view: shared widget helpers and the view constructor (it only assembles
+-- MB_Companion - Craft view: shared widget helpers and the view constructor (it only assembles
 -- the pieces built by CraftViewHeader / CraftViewList / CraftViewRender)
 ------------------------------------------------------------------------
-local ns = MBCrafter
+local ns = MB_Companion
 local Craft = ns.Craft
 
 local ROW_H, LIST_ROWS = 18, 17

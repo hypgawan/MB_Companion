@@ -1,7 +1,7 @@
 ------------------------------------------------------------------------
--- MBCrafter - Roster: group members, bot / human detection, state polling, stats and skills requests
+-- MB_Companion - Roster: group members, bot / human detection, state polling, stats and skills requests
 ------------------------------------------------------------------------
-local ns = MBCrafter
+local ns = MB_Companion
 local Bridge = ns.Bridge
 local lower = ns.lower
 
