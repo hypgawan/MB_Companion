@@ -2,9 +2,7 @@
 
 A **World of Warcraft 3.3.5a** (Wrath of the Lich King) addon to manage your **Playerbots** from a single window: group, crafting, inventory, bank, trade and equipment.
 
-It is a **companion to [MultiBot Chatless](https://github.com/Wishmaster117/MultiBot-Chatless)**: it relies on the server-side bridge [mod-multibot-bridge](https://github.com/Wishmaster117/mod-multibot-bridge) and **never modifies MultiBot**.
-
-*Formerly named "MBCrafter" — the project is no longer limited to crafting.*
+It is a **companion to [MultiBot Chatless](https://github.com/Wishmaster117/MultiBot-Chatless)**: it relies on the server-side bridge [mod-multibot-bridge](https://github.com/Wishmaster117/mod-multibot-bridge).
 
 ---
 
@@ -44,7 +42,7 @@ It is a **companion to [MultiBot Chatless](https://github.com/Wishmaster117/Mult
 
 ## Requirements
 
-- A **WoW 3.3.5a** client (Interface 30300).
+- A **WoW 3.3.5a** client.
 - An **AzerothCore** server running **mod-playerbots**.
 - Server side: **[mod-multibot-bridge](https://github.com/Wishmaster117/mod-multibot-bridge)**.
 - Client side: **[MultiBot Chatless](https://github.com/Wishmaster117/MultiBot-Chatless)** installed and enabled (declared as a dependency in the `.toc`).
@@ -55,18 +53,48 @@ Some features depend on the capabilities advertised by the bridge (exact invento
 
 ## Installation
 
-1. Download this repository (**Code → Download ZIP**) or clone it.
-2. Copy the **`MB_Companion`** folder into `World of Warcraft/Interface/AddOns/`.
-3. Make sure MultiBot is in the same `AddOns` folder, then start the game.
+Download this repository (**Code → Download ZIP**) or clone it.
 
-The folder must be named exactly `MB_Companion` (it contains `MB_Companion.toc`).
+### Server Side
 
-### Coming from MBCrafter
+The `mod-multibot-bridge-bagswap.patch` file modifies `mod-multibot-bridge` so that `ITEM_MOVE` requests can handle equipped-bag slots (bag swapping from the bag bar).
 
-1. Delete the old `Interface/AddOns/MBCrafter` folder.
-2. *(Optional, to keep your button position and settings)* with the game closed, rename
-   `WTF/Account/<ACCOUNT>/SavedVariables/MBCrafter.lua` to `MB_Companion.lua`.
-   The settings are imported once, on first launch, if no `MB_Companion` settings exist yet.
+> **Important:** This patch has not yet been compiled or validated in-game. Apply it at your own risk, and back up your module before proceeding.
+
+1. Open a terminal (Git Bash, Command Prompt, PowerShell, or any CLI with Git installed).
+
+2. Navigate to the `mod-multibot-bridge` module directory:
+
+   ```bash
+   cd /path/to/azerothcore/modules/mod-multibot-bridge
+   ```
+
+   Replace `/path/to/azerothcore` with the actual path to your AzerothCore installation.
+
+3. Apply the patch:
+
+   ```bash
+   git apply /path/to/mod-multibot-bridge-bagswap.patch
+   ```
+
+   Replace `/path/to/mod-multibot-bridge-bagswap.patch` with the actual path to the downloaded patch file.
+
+   > **Note:** If the patch file is already in the current module directory, you can simply run:
+   >
+   > ```bash
+   > git apply mod-multibot-bridge-bagswap.patch
+   > ```
+
+4. Rebuild your AzerothCore `worldserver` to compile the changes.
+
+5. Restart your server.
+
+### Client Side
+
+1. Copy the **`MB_Companion`** folder into `World of Warcraft/Interface/AddOns/`.
+2. Make sure MultiBot is in the same `AddOns` folder, then start the game.
+
+> The folder must be named exactly `MB_Companion`.
 
 ---
 
