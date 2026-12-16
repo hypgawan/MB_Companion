@@ -1,0 +1,40 @@
+diff --git a/src/MultiBotBridge.cpp b/src/MultiBotBridge.cpp
+index d22f352..2d8a8b3 100644
+--- a/src/MultiBotBridge.cpp
++++ b/src/MultiBotBridge.cpp
+@@ -4401,6 +4401,24 @@ bool IsInventoryItemMovePositionAllowed(Player* bot, uint8 bag, uint8 slot)
+     return false;
+ }
+ 
++// The EQUIPMENT slots of the bags themselves: (INVENTORY_SLOT_BAG_0, 19..22).
++// They are deliberately NOT part of IsInventoryItemMovePositionAllowed(): that
++// predicate also guards trade / destroy / deposit, where touching an equipped
++// bag must stay impossible. Only ITEM_MOVE may use them, to equip, unequip or
++// replace a bag exactly like the real client does (Player::SwapItem performs
++// every validation: empty-bag rule, bag type, free slots, ...).
++bool IsInventoryItemMoveBagEquipPosition(uint8 bag, uint8 slot)
++{
++    return bag == INVENTORY_SLOT_BAG_0 &&
++        slot >= INVENTORY_SLOT_BAG_START && slot < INVENTORY_SLOT_BAG_END;
++}
++
++bool IsInventoryItemMoveEndpointAllowed(Player* bot, uint8 bag, uint8 slot)
++{
++    return IsInventoryItemMovePositionAllowed(bot, bag, slot) ||
++        IsInventoryItemMoveBagEquipPosition(bag, slot);
++}
++
+ InventoryItemMovePositionState ReadInventoryItemMovePositionState(Player* bot, uint8 bag, uint8 slot)
+ {
+     InventoryItemMovePositionState state = {};
+@@ -8118,8 +8136,8 @@ void RunInventoryItemMoveCommand(
+             reason = "BOT_NOT_IN_WORLD";
+         else if (!bot->IsAlive())
+             reason = "BOT_DEAD";
+-        else if (!IsInventoryItemMovePositionAllowed(bot, srcBag, srcSlot) ||
+-            !IsInventoryItemMovePositionAllowed(bot, dstBag, dstSlot))
++        else if (!IsInventoryItemMoveEndpointAllowed(bot, srcBag, srcSlot) ||
++            !IsInventoryItemMoveEndpointAllowed(bot, dstBag, dstSlot))
+             reason = "BAD_POSITION";
+         else if (srcBag == dstBag && srcSlot == dstSlot)
+             reason = "SAME_POSITION";
