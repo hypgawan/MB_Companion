@@ -130,16 +130,14 @@ The window tabs (on the right edge) are **Group**, **Crafting** and **Inventory*
 - **Translations**: German, Spanish and French were written without review by native speakers. `enGB` clients use English.
 - **Icons and sounds** use client 3.3.5a paths and sound names; a wrong path shows a green icon and a wrong name is silent. They are gathered at the top of the files concerned so they are easy to fix.
 
-### Optional server patch
-
-`server-patch/mod-multibot-bridge-bagswap.patch` changes `mod-multibot-bridge` so that `ITEM_MOVE` accepts the equipped-bag slots (bag swapping from the bag bar). Apply it with `git apply` and **rebuild the worldserver**. It has not been compiled or validated in game yet. Without it, the addon shows an explicit message instead.
-
 ---
 
 ## Repository layout
 
 ```
 README.md
+LISCENCE
+mod-multibot-bridge-bagswap.patch
 MB_Companion/
   MB_Companion.toc
   Core.lua  Sound.lua  Widgets.lua  Grid.lua  UI.lua
@@ -150,7 +148,6 @@ MB_Companion/
   Equipment/    Equipment: inspection reading, equip / unequip, window
   Locales/      enUS (default), frFR, deDE, esES, enGB
   Libs/         LibStub, AceLocale-3.0 (Ace3)
-server-patch/   Optional patch for mod-multibot-bridge
 ```
 
 ### For developers
@@ -169,4 +166,4 @@ server-patch/   Optional patch for mod-multibot-bridge
 - **LibStub** and **AceLocale-3.0** (Ace3), bundled in `Libs/` under their original license (`Libs/LICENSE-Ace3.txt`).
 - Author: **hypgawan**.
 
-**Project license**: not defined yet (there is no `LICENSE` file for now).
+Distributed under the MIT License. See `LICENSE` for more information.
