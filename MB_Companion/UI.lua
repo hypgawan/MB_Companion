@@ -452,7 +452,6 @@ end
 ------------------------------------------------------------------------
 SLASH_MB_COMPANION1 = "/mbc"
 SLASH_MB_COMPANION2 = "/mbcompanion"
-SLASH_MB_COMPANION3 = "/mbcraft"          -- the former name of the addon
 SlashCmdList["MB_COMPANION"] = function(msg)
   msg = lower(msg or "")
   local cmd, arg = string.match(msg, "^(%S*)%s*(%S*)")

@@ -6,7 +6,7 @@
 ------------------------------------------------------------------------
 MB_Companion = MB_Companion or {}
 local ns = MB_Companion
-ns.version = "0.8.1"
+ns.version = "1.2.0"
 
 ------------------------------------------------------------------------
 -- Localisation: strings live in Locales/*.lua (AceLocale-3.0).
@@ -126,11 +126,6 @@ end
 
 function ns.InitDB()
   MB_CompanionDB = MB_CompanionDB or {}
-  -- The addon used to be called MBCrafter (saved variable MBCrafterDB): take those settings over
-  -- once, only when there are no settings under the new name yet. The old table is left alone.
-  if next(MB_CompanionDB) == nil and type(MBCrafterDB) == "table" and next(MBCrafterDB) ~= nil then
-    MB_CompanionDB = deepcopy(MBCrafterDB)
-  end
   merge(MB_CompanionDB, defaults)
   -- future saved-variable migrations go here, keyed on db.dbVersion
   MB_CompanionDB.dbVersion = DB_VERSION

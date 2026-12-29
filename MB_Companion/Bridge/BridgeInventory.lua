@@ -12,11 +12,11 @@ local newQueue = Bridge.internal.newQueue
 -- Inventory, banks and item moves
 --
 -- Same Comm functions as MultiBot's own inventory / bank windows:
---   RequestInventoryExact  -> exact snapshot (bags + every (bag, slot))
 --   RunInventoryItemMove   -> move / merge / swap between two exact slots
 --   RunInventoryItemDepositExact (BANK_DEPOSIT / GBANK_DEPOSIT)
 --   RunInventoryItemAction (BANK_WITHDRAW / GBANK_WITHDRAW), fire and forget
 --   RequestBank / RequestGuildBank -> list of "item line"s (grouped per item)
+-- The exact snapshot and the trade offer are in BridgeProtocol.
 --
 -- Results are OBSERVED, never awaited through a callback: MultiBot's global
 -- handler runs unprotected before any callback, so a callback is not a safe
@@ -24,11 +24,6 @@ local newQueue = Bridge.internal.newQueue
 -- stays locked.
 ------------------------------------------------------------------------
 Bridge.observers = {}   -- stats(stats) / itemResult(kind, bot, status, reason, bag, slot, itemId) / snapshot(bot, snap) / action(bot, action, itemId, result, reason, moved, command) / trade(bot, status, reason, bag, slot, itemId, count, tradeSlot)
-
-function Bridge.InventoryAvailable()
-  local c = Comm()
-  return c ~= nil and type(c.RequestInventoryExact) == "function"
-end
 
 function Bridge.CanMove()
   local c = Comm()
@@ -40,20 +35,6 @@ function Bridge.CanDepositExact()
   local c = Comm()
   return c ~= nil and type(c.IsInventoryItemDepositExactCapable) == "function"
      and c.IsInventoryItemDepositExactCapable() and true or false
-end
-
--- ---- exact snapshot
-local exactQueue = newQueue(8, function(job)
-  local c = Comm()
-  local token = c and c.RequestInventoryExact(job.params.bot)
-  job.sendResult = token
-  return token and true or false
-end)
-
--- cb(snapshot | nil, err)
-function Bridge.RequestInventory(bot, cb)
-  Bridge.EnsureInstalled()
-  enqueue(exactQueue, "inv:" .. lower(bot), { bot = bot }, cb)
 end
 
 -- ---- item move (src / dst are exact slots: {bag, slot, itemId, count})
@@ -120,7 +101,7 @@ Bridge.stats = {}   -- lower(bot) -> { gold, silver, copper, bagUsed, bagTotal, 
 -- the player really uses MultiBot's stats feature (auto mode on, or the frame
 -- already visible): then everything is forwarded as before.
 local STATS_WINDOW = 4                                   -- seconds an answer is expected
-local statsExpect = { all = 0, byName = {} }
+local statsExpected = 0
 
 local function multiBotWantsStats()
   if MultiBot and MultiBot.auto and MultiBot.auto.stats then return true end
@@ -128,29 +109,28 @@ local function multiBotWantsStats()
   return f ~= nil and type(f.IsShown) == "function" and f:IsShown() and true or false
 end
 
-local function isAnswerToUs(name)
-  local now = GetTime()
-  if now < statsExpect.all then return true end
-  local t = statsExpect.byName[lower(name)]
-  return t ~= nil and now < t
-end
+local function isAnswerToUs() return GetTime() < statsExpected end
 
 function Bridge.GetStats(bot)
   return Bridge.stats[lower(bot or "")]
 end
 
--- bot = nil / "" -> every bot of the group
-function Bridge.RequestStats(bot)
+-- every bot of the group, in one request
+function Bridge.RequestStats()
   Bridge.EnsureInstalled()
   local c = Comm()
-  if not c or type(c.RequestStats) ~= "function" then return false end
-  local sent = c.RequestStats(bot or "") and true or false
-  if sent then
-    local untilTime = GetTime() + STATS_WINDOW
-    if bot == nil or bot == "" then statsExpect.all = untilTime
-    else statsExpect.byName[lower(bot)] = untilTime end
-  end
-  return sent
+  if not c or type(c.RequestStats) ~= "function" or not c.RequestStats("") then return false end
+  statsExpected = GetTime() + STATS_WINDOW
+  return true
+end
+
+-- An exact snapshot carries the money and the bag occupancy too: no STATS request needed for it.
+function Bridge.NoteSummary(bot, summary)
+  if type(summary) ~= "table" then return end
+  local st = Bridge.stats[lower(bot)] or { name = bot }
+  Bridge.stats[lower(bot)] = st
+  for k, v in pairs(summary) do st[k] = v end
+  if Bridge.observers.stats then Bridge.observers.stats(st) end
 end
 
 -- ---- single item actions (exact stack) and the bulk actions of MultiBot's buttons
@@ -235,20 +215,6 @@ function Bridge.BulkAction(bot, action)
   return c.RunInventoryItemAction(bot, action, 0, 0) and true or false
 end
 
--- ---- add an exact stack to the OPEN trade window with the bot
-function Bridge.CanTrade()
-  local c = Comm()
-  return c ~= nil and type(c.IsInventoryItemTradeCapable) == "function"
-     and c.IsInventoryItemTradeCapable() and true or false
-end
-
-function Bridge.Trade(bot, src)
-  Bridge.EnsureInstalled()
-  local c = Comm()
-  if not c or type(c.RunInventoryItemTrade) ~= "function" then return false end
-  return c.RunInventoryItemTrade(bot, src.bag, src.slot, src.itemId, src.count) and true or false
-end
-
 -- ---- withdraw: exactly MultiBot's "Withdraw" button (count 0 = every stack)
 function Bridge.Withdraw(bot, action, itemId, count)
   Bridge.EnsureInstalled()
@@ -323,7 +289,6 @@ end
 -- shared with the other files of this module
 Bridge.internal.PROBE_ITEM = PROBE_ITEM
 Bridge.internal.bankQueue = bankQueue
-Bridge.internal.exactQueue = exactQueue
 Bridge.internal.gbankQueue = gbankQueue
 Bridge.internal.isAnswerToUs = isAnswerToUs
 Bridge.internal.movePending = movePending
