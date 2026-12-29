@@ -370,16 +370,18 @@ function V.CreateView(parent)
       return
     end
     self.bankMsg:SetText("")
-    for i = 1, 6 do
+    for i = 1, Inv.TRADE_SLOTS do
       local b = pool:Get(i)
+      local enchantOnly = i == Inv.TRADE_SLOTS             -- set apart, and only shown when used
       b:ClearAllPoints()
-      b:SetPoint("TOPLEFT", self.bankChild, "TOPLEFT", GRID_X + (i - 1) * PITCH, 0)
+      b:SetPoint("TOPLEFT", self.bankChild, "TOPLEFT", GRID_X + (enchantOnly and i or i - 1) * PITCH, 0)
       local e = info.items[i]
       Grid.SetSlot(b, e and { kind = "trade", tradeSlot = i, itemId = e.itemId, count = e.count,
-                              draggable = true, tooltipExtra = L.TIP_TRADE_REMOVE } or nil)
-      b:Show()
+                              draggable = true,
+                              tooltipExtra = (enchantOnly and L.TIP_TRADE_ENCHANT .. " " or "") .. L.TIP_TRADE_REMOVE } or nil)
+      ns.SetShown(b, e ~= nil or not enchantOnly)
     end
-    pool:HideFrom(7)
+    pool:HideFrom(Inv.TRADE_SLOTS + 1)
     self.bankChild:SetHeight(PITCH)
   end
 

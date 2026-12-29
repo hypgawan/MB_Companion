@@ -21,10 +21,10 @@ It is a **companion to [MultiBot Chatless](https://github.com/Wishmaster117/Mult
 
 **Inventory**
 - The bot's bags as one combined grid or one block per bag, a bag bar, and drag & drop to move, merge or swap items.
-- Swap equipped bags from the bag bar.
+- **Swap equipped bags** from the bag bar (needs the [server patch](#bridge-patch)).
 - Actions: **use**, **destroy** (with confirmation), **open** items, **sell everything sellable**.
 - **Bank** and **guild bank**: deposit, withdraw, withdraw into a chosen slot (Shift: pick the amount).
-- **Trade with the bot**: the addon starts the trade, mirrors the trade window and lets you add and remove items.
+- **Trade with the bot**: the addon starts the trade, mirrors the trade window and lets you add and remove items. Soulbound gear goes to the "will not be traded" slot, so you can enchant it.
 - Bank / guild bank / trade panes are picked with icon tabs under the right-hand pane.
 
 **Equipment**
@@ -44,8 +44,11 @@ It is a **companion to [MultiBot Chatless](https://github.com/Wishmaster117/Mult
 
 - A **WoW 3.3.5a** client.
 - An **AzerothCore** server running **mod-playerbots**.
-- Server side: **[mod-multibot-bridge](https://github.com/Wishmaster117/mod-multibot-bridge)**.
-- Client side: **[MultiBot Chatless](https://github.com/Wishmaster117/MultiBot-Chatless)** installed and enabled (declared as a dependency in the `.toc`).
+- Server side: **[mod-multibot-bridge](https://github.com/Wishmaster117/mod-multibot-bridge)**, version of **December 17, 2026 or later**.
+- Server side: the **[bridge patch](#bridge-patch)** shipped with this repository, **required to change equipped bags**.
+- Client side: **[MultiBot Chatless](https://github.com/Wishmaster117/MultiBot-Chatless)** version of **December 24, 2026 or later**, installed and enabled (declared as a dependency in the `.toc`).
+
+MB_Companion 1.1.3 does not work with older versions of MultiBot or the bridge: update both together.
 
 Some features depend on the capabilities advertised by the bridge (exact inventory, equip / unequip, bulk sell, open items, trade). When one is missing, the addon says so instead of failing silently.
 
@@ -57,9 +60,11 @@ Download this repository (**Code → Download ZIP**) or clone it.
 
 ### Server Side
 
-The `mod-multibot-bridge-bagswap.patch` file modifies `mod-multibot-bridge` so that `ITEM_MOVE` requests can handle equipped-bag slots (bag swapping from the bag bar).
+#### Bridge patch
 
-> **Important:** This patch has not yet been compiled or validated in-game. Apply it at your own risk, and back up your module before proceeding.
+`mod-multibot-bridge-bagswap.patch` (at the root of this repository) modifies `mod-multibot-bridge` so that `ITEM_MOVE` requests can handle the equipped-bag slots. It is **required to equip, replace or remove a bag** from the bag bar. Everything else works without it; the addon shows an explicit message if you try to change a bag on an unpatched bridge.
+
+> **Important:** The patch applies cleanly to the bridge as of December 29, 2026, but it has not been compiled or validated in game yet. Back up your module before proceeding.
 
 1. Open a terminal (Git Bash, Command Prompt, PowerShell, or any CLI with Git installed).
 
@@ -89,6 +94,16 @@ The `mod-multibot-bridge-bagswap.patch` file modifies `mod-multibot-bridge` so t
 
 5. Restart your server.
 
+**Updating the bridge later:** the patch has to be applied again after each update. From the module directory:
+
+```bash
+git stash
+git pull
+git apply /path/to/mod-multibot-bridge-bagswap.patch
+```
+
+`git stash` sets aside every local change in that directory, including the previous copy of the patch. Then rebuild the `worldserver`.
+
 ### Client Side
 
 1. Copy the **`MB_Companion`** folder into `World of Warcraft/Interface/AddOns/`.
@@ -104,7 +119,7 @@ Open the window with the **launcher button** or the `/mbc` command.
 
 | Command | Effect |
 |---|---|
-| `/mbc` (or `/mbcompanion`, former `/mbcraft`) | Open / close the window |
+| `/mbc` (or `/mbcompanion`) | Open / close the window |
 | `/mbc button` | Show / hide the launcher button |
 | `/mbc reset` | Reset positions and settings |
 | `/mbc layout auto\|party\|raid` | Force the group layout |
@@ -126,7 +141,7 @@ The window tabs (on the right edge) are **Group**, **Crafting** and **Inventory*
 - **Random-property items** ("of the Monkey", dungeon satchel gear...): their stats only show if the client receives them. In bags and in the bank, tooltips are built from the bare item id and do not show the suffix. `/mbc equip` helps diagnose this.
 - **No stack splitting**: a bridge limitation. Bank withdrawals are made in whole stacks.
 - **Bank**: the server returns lines grouped by item, without positions, so it is shown as an item list rather than real slots.
-- **Swapping equipped bags** needs a server-side patch (see below).
+- **Changing equipped bags** requires the [bridge patch](#bridge-patch). A replacement bag must be empty, large enough and of a type that accepts the contents; a bag must be empty to be removed. Not possible in combat.
 - **Translations**: German, Spanish and French were written without review by native speakers. `enGB` clients use English.
 - **Icons and sounds** use client 3.3.5a paths and sound names; a wrong path shows a green icon and a wrong name is silent. They are gathered at the top of the files concerned so they are easy to fix.
 
@@ -136,12 +151,12 @@ The window tabs (on the right edge) are **Group**, **Crafting** and **Inventory*
 
 ```
 README.md
-LISCENCE
-mod-multibot-bridge-bagswap.patch
+LICENSE
+mod-multibot-bridge-bagswap.patch   Patch for mod-multibot-bridge, required to change equipped bags
 MB_Companion/
   MB_Companion.toc
   Core.lua  Sound.lua  Widgets.lua  Grid.lua  UI.lua
-  Bridge/       Talks to MultiBot.Comm (request queues, response wrappers, bot detection)
+  Bridge/       Talks to MultiBot.Comm (request queues, response wrappers, own protocol requests, bot detection)
   Roster/       Group: data and view
   Craft/        Crafting: data, craft / purchase engine, view
   Inventory/    Inventory: snapshot, banks, trade, actions, view, dialogs
@@ -154,8 +169,9 @@ MB_Companion/
 
 - 3.3.5a client Lua (5.1): no `C_Timer`, no native `SetSize` / `SetShown` (helpers `ns.Size`, `ns.SetShown`, `ns.SetEnabled`), home-made timers `ns.After` / `ns.Cancel`.
 - Everything lives in the global table `MB_Companion`; only the `Bridge/` layer talks to `MultiBot.Comm`. MultiBot's response callbacks are **wrapped** (consume what is ours, observe the rest, forward everything) and item actions are observed and refreshed with their own delays, never relying on callbacks.
+- The exact inventory and the trade offers are requested by `Bridge/BridgeProtocol.lua` itself, with its own tokens, because MultiBot only serves the bot shown in its open inventory window.
 - Strings live in `Locales/*.lua` (AceLocale). A new key goes into all four files with the same `%d` / `%s` placeholders; keys built at runtime go through `ns.T`.
-- Saved data: `MB_CompanionDB` (`MBCrafterDB` is only kept to import the settings of the former name).
+- Saved data: `MB_CompanionDB`.
 
 ---
 

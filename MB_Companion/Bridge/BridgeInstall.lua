@@ -8,7 +8,6 @@ local lower = ns.lower
 local PROBE_ITEM = Bridge.internal.PROBE_ITEM
 local bankQueue = Bridge.internal.bankQueue
 local craftPending = Bridge.internal.craftPending
-local exactQueue = Bridge.internal.exactQueue
 local finishActive = Bridge.internal.finishActive
 local gbankQueue = Bridge.internal.gbankQueue
 local isAnswerToUs = Bridge.internal.isAnswerToUs
@@ -26,9 +25,9 @@ local wrappers = {}   -- name -> wrapper function currently installed
 
 -- Sounds of server results. Only while our window is open (they also arrive for actions started
 -- from MultiBot's own windows).
-local function resultSound(kind, status, moved)
+local function resultSound(kind, status, moved, reason)
   local S = ns.Sound
-  if not S then return end
+  if not S or (kind == "SELL" and reason == "ITEM_NOT_FOUND") then return end   -- nothing to sell: no error
   if status == "ERR" then
     S.Play("error", true)
   elseif status == "OK" then
@@ -37,6 +36,17 @@ local function resultSound(kind, status, moved)
     elseif kind == "Unequip" or kind == "MOVE" or kind == "DEPOSIT" then S.Play("drop", true) end
   end
 end
+
+-- an item was offered in the trade window (by us: BridgeProtocol, or by MultiBot's window)
+local function tradeResult(botName, status, ...)
+  local o = Bridge.observers.trade
+  if o then
+    local ok, err = pcall(o, botName, status, ...)
+    if not ok then geterrorhandler()(err) end
+  end
+  resultSound("DEPOSIT", status)
+end
+Bridge.internal.tradeResult = tradeResult
 
 local function install(name, build)
   if not MultiBot then return end
@@ -75,15 +85,12 @@ function Bridge.EnsureInstalled()
     end
   end)
 
-  -- ---- inventory: snapshots and item-action results are OBSERVED (always
+  -- ---- inventory: snapshots (those of MultiBot's own window) and item-action results are OBSERVED (always
   -- forwarded to MultiBot), move results are matched by token, bank listings
   -- of OUR requests are consumed (MultiBot would pop up its own bank window).
   install("OnBridgeInventoryExactSnapshot", function(orig)
     return function(botName, snapshot, ...)
-      local q = exactQueue
-      if q.active and q.active.params.bot and lower(q.active.params.bot) == lower(botName) then
-        finishActive(q, snapshot)
-      end
+      Bridge.NoteSummary(botName, snapshot.summary)
       local o = Bridge.observers.snapshot
       if o then
         local ok, err = pcall(o, botName, snapshot)
@@ -119,7 +126,7 @@ function Bridge.EnsureInstalled()
         local sellAction = (action == "SELL_VENDOR" or action == "SELL_GREY")
         local moveAction = (action == "BANK_DEPOSIT" or action == "GBANK_DEPOSIT"
                             or action == "BANK_WITHDRAW" or action == "GBANK_WITHDRAW")
-        resultSound(sellAction and "SELL" or (moveAction and "DEPOSIT" or "OTHER"), result, moved)
+        resultSound(sellAction and "SELL" or (moveAction and "DEPOSIT" or "OTHER"), result, moved, reason)
       end
       if orig then return orig(botName, action, itemId, result, reason, moved, command, ...) end
     end
@@ -131,7 +138,7 @@ function Bridge.EnsureInstalled()
       local ours = false
       if type(stats) == "table" and type(stats.name) == "string" and stats.name ~= "" then
         Bridge.stats[lower(stats.name)] = stats
-        ours = isAnswerToUs(stats.name)
+        ours = isAnswerToUs()
         local o = Bridge.observers.stats
         if o then
           local ok, err = pcall(o, stats)
@@ -165,14 +172,9 @@ function Bridge.EnsureInstalled()
   end
 
   install("OnBridgeInventoryItemTradeResult", function(orig)
-    return function(botName, status, reason, srcBag, srcSlot, srcItemId, srcCount, tradeSlot, command, ...)
-      local o = Bridge.observers.trade
-      if o then
-        local ok, err = pcall(o, botName, status, reason, srcBag, srcSlot, srcItemId, srcCount, tradeSlot)
-        if not ok then geterrorhandler()(err) end
-      end
-      resultSound("DEPOSIT", status)
-      if orig then return orig(botName, status, reason, srcBag, srcSlot, srcItemId, srcCount, tradeSlot, command, ...) end
+    return function(...)
+      tradeResult(...)
+      if orig then return orig(...) end
     end
   end)
 

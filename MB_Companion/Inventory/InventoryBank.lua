@@ -256,8 +256,11 @@ Bridge.observers.action = function(botName, action, itemId, result, reason, move
     moved = tonumber(moved) or 0
     local text
     if sell then
-      if result == "OK" then
-        text = (moved > 0) and string.format(L.INV_SOLD, moved) or L.INV_SOLD_NONE
+      if reason == "ITEM_NOT_FOUND" then
+        text = L.INV_SOLD_NONE
+      elseif moved > 0 then
+        text = string.format(L.INV_SOLD, moved)
+        if result ~= "OK" then text = text .. " " .. ns.ReasonText(reason) end    -- interrupted halfway
       end
     elseif result == "OK" then
       text = L.INV_OPENED
@@ -279,7 +282,7 @@ Bridge.observers.action = function(botName, action, itemId, result, reason, move
   local text
   if moved > 0 then
     text = string.format(deposit and L.INV_DEPOSIT_DONE or L.INV_WITHDRAW_DONE, moved, name)
-    if reason and reason ~= "" then text = text .. " (" .. ns.ReasonText(reason) .. ")" end
+    if reason and reason ~= "" and reason ~= "OK" then text = text .. " (" .. ns.ReasonText(reason) .. ")" end
   else
     text = name .. ": " .. ns.ReasonText((reason and reason ~= "") and reason or "FAILED")
   end

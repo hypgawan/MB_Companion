@@ -80,7 +80,10 @@ function Inv.CloseRight()
   notify()
 end
 
--- { open, partner, matches, items = { [1..6] = {itemId, count} } }
+-- Slot 7 is the "will not be traded" slot: the bridge puts soulbound gear there, to be enchanted.
+Inv.TRADE_SLOTS = 7
+
+-- { open, partner, matches, items = { [1..7] = {itemId, count} } }
 function Inv.TradeInfo()
   local info = { open = false, matches = false, items = {} }
   if not (TradeFrame and TradeFrame:IsShown()) then return info end
@@ -88,7 +91,7 @@ function Inv.TradeInfo()
   local fs = TradeFrameRecipientNameText
   info.partner = (fs and fs:GetText()) or UnitName("NPC")
   info.matches = (info.partner ~= nil and Inv.bot ~= nil and lower(info.partner) == lower(Inv.bot))
-  for i = 1, 6 do
+  for i = 1, Inv.TRADE_SLOTS do
     local link = GetTradeTargetItemLink and GetTradeTargetItemLink(i)
     if link then
       local id = tonumber(string.match(link, "item:(%d+)") or "0") or 0
@@ -116,7 +119,7 @@ function Inv.AddToTrade(src)
     Inv.Refresh()
     return
   end
-  if Bridge.Trade(Inv.bot, { bag = cur.bag, slot = cur.slot, itemId = cur.itemId, count = cur.count }) then
+  if Bridge.Trade(Inv.bot, cur) then
     Inv.SetStatus(L.INV_TRADE_REQUESTED)
   else
     Inv.SetStatus(L.INV_REQUEST_FAILED)
@@ -135,7 +138,8 @@ Bridge.observers.trade = function(botName, status, reason, bag, slot, itemId, co
   end
   if status == "OK" then
     local name = (ns.ItemInfo(itemId)) or ("item:" .. tostring(itemId))
-    Inv.SetStatus(string.format(L.INV_TRADE_ADDED, name))
+    -- server slots start at 0
+    Inv.SetStatus(string.format(tradeSlot == Inv.TRADE_SLOTS - 1 and L.INV_TRADE_ADDED_ENCHANT or L.INV_TRADE_ADDED, name), 10)
   else
     Inv.SetStatus(ns.ReasonText((reason and reason ~= "") and reason or "FAILED"), 12)
   end
@@ -171,7 +175,7 @@ end
 local function playerOffersSomething()
   if GetPlayerTradeMoney and (GetPlayerTradeMoney() or 0) > 0 then return true end
   if GetTradePlayerItemLink then
-    for i = 1, 6 do if GetTradePlayerItemLink(i) then return true end end
+    for i = 1, Inv.TRADE_SLOTS do if GetTradePlayerItemLink(i) then return true end end
   end
   return false
 end
@@ -198,7 +202,7 @@ function Inv.RemoveFromTrade(tradeSlot, confirmed)
   end
 
   local keep = {}
-  for n = 1, 6 do
+  for n = 1, Inv.TRADE_SLOTS do
     if n ~= tradeSlot and info.items[n] then
       keep[#keep + 1] = { itemId = info.items[n].itemId, count = info.items[n].count }
     end
@@ -263,7 +267,7 @@ function Inv.RebuildAddNext(job)
     return
   end
   job.waiting = true
-  if Bridge.Trade(job.bot, { bag = it.bag, slot = it.slot, itemId = it.itemId, count = it.count }) then
+  if Bridge.Trade(job.bot, it) then
     -- the result observer moves on; this is only a net
     job.timer = ns.After(6, function()
       if Inv.tradeRebuild == job and job.waiting then

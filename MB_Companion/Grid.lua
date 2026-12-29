@@ -175,11 +175,12 @@ function Grid.CreateSlot(parent, size)
   return b
 end
 
--- d = { itemId =, count =, draggable =, locked =, tooltipExtra = } or nil (empty slot)
+-- d = { itemId =, count =, quality = (optional), draggable =, locked =, tooltipExtra = } or nil (empty slot)
 function Grid.SetSlot(b, d)
   b.data = d
   if d and d.itemId then
     local _, icon, quality = ns.ItemInfo(d.itemId)
+    quality = d.quality or quality        -- known before the client has cached the item
     b.icon:SetTexture(icon)
     b.icon:Show()
     if (d.count or 1) > 1 then b.count:SetText(formatCount(d.count)) else b.count:SetText("") end

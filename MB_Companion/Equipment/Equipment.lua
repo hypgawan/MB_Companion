@@ -1,7 +1,7 @@
 ------------------------------------------------------------------------
 -- MB_Companion - Equipment (data + operations)
---   * what the bot wears is READ by the client's inspection (NotifyInspect / GetInventoryItemLink,
---     what MultiBot's own inspect does): the bot must be in the group and within inspect range.
+--   * what the bot wears is READ by the client's inspection (MultiBot.RequestUnitInspection, then
+--     GetInventoryItemLink): the bot must be in the group and within inspect range.
 --     The bridge cannot list equipped items (its exact snapshot only holds the bags).
 --   * equip / unequip go through the bridge (ITEM_EQUIP / ITEM_UNEQUIP). ITEM_EQUIP auto-equips:
 --     the SERVER chooses the destination slot among the valid ones (ring 1 or 2, trinket, weapon).
@@ -127,7 +127,6 @@ end
 local function inspectable(unit)
   if not unit or not UnitExists(unit) or not UnitIsConnected(unit) then return false end
   if CheckInteractDistance and not CheckInteractDistance(unit, 1) then return false end   -- MultiBot's own test
-  if CanInspect and not CanInspect(unit) then return false end
   return true
 end
 
@@ -168,11 +167,23 @@ function Eq.Refresh(bot)
     Eq.Notify()
     return false
   end
-  st.reachable = true
+  -- MultiBot's own request, data only: it keeps track of the last inspected unit (its talent window
+  -- relies on it) and refuses, "busy", while the player inspects somebody else.
+  local inspect = MultiBot.RequestUnitInspection
+  if not inspect then                      -- MultiBot older than December 24, 2026
+    Inv.SetStatus(ns.L.R_VERSION)
+    return false
+  end
+  local guid, why = inspect(unit, true)
+  st.reachable = (guid or why == "busy") and true or false
+  if not guid then
+    Eq.pending = nil
+    Eq.Notify()
+    return false
+  end
   Eq.pendingToken = (Eq.pendingToken or 0) + 1
   local token = Eq.pendingToken
   Eq.pending = { bot = lower(bot), unit = unit, token = token }
-  NotifyInspect(unit)
   -- whether or not the event comes, read again a little later
   ns.After(1.5, function()
     if Eq.pending and Eq.pending.token == token then Eq.ReadPending() end

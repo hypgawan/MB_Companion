@@ -101,11 +101,10 @@ function Inv.ContainerTitle(c)
   return name or string.format(L.INV_BAG_N, (c.bag or 19) - 18)
 end
 
--- true / false when the client knows the item, nil when it is not cached yet
-function Inv.IsBagItem(itemId)
-  local _, _, _, _, _, _, _, _, equipLoc = GetItemInfo(itemId)
-  if equipLoc == nil then return nil end
-  return equipLoc == "INVTYPE_BAG" or equipLoc == "INVTYPE_QUIVER"
+-- Is there a bag or a quiver at that slot? (item class sent by the server: container / quiver)
+local function isBagAt(d)
+  local it = Inv.ItemAt(d.bag, d.slot)
+  return it ~= nil and (it.classID == 1 or it.classID == 11)
 end
 
 function Inv.CountOf(itemId)
@@ -163,6 +162,7 @@ function Inv.BuildBlocks()
       slots[#slots + 1] = {
         kind = "inv", bot = snap.bot, bag = c.bag, slot = slot, container = c,
         itemId = item and item.itemId or nil, count = item and item.count or nil,
+        quality = item and item.quality or nil,
         draggable = item ~= nil and canDrag, locked = Inv.locked[posKey(c.bag, slot)] == true,
         tooltipExtra = item and tip or nil,
         selected = item ~= nil and Inv.selected ~= nil and Inv.selected.bag == c.bag and Inv.selected.slot == slot,
@@ -215,7 +215,6 @@ function Inv.Refresh()
   Inv.loading = true
   Inv.error = nil
   notify()
-  Bridge.RequestStats(bot)        -- money + bag occupancy (answer is observed)
   Bridge.RequestInventory(bot, function(raw, err)
     if lower(Inv.bot or "") ~= lower(bot) then return end
     Inv.loading = false
@@ -299,8 +298,8 @@ function Inv.MoveItem(src, dst)
 
   if bagOp then
     -- friendly checks first (the server enforces the real rules)
-    if src.kind == "inv" and Inv.IsBagItem(srcId) == false then Inv.SetStatus(L.INV_NOT_A_BAG) return end
-    if dst.kind == "inv" and dstId > 0 and Inv.IsBagItem(dstId) == false then Inv.SetStatus(L.INV_NOT_A_BAG) return end
+    if src.kind == "inv" and not isBagAt(src) then Inv.SetStatus(L.INV_NOT_A_BAG) return end
+    if dst.kind == "inv" and dstId > 0 and not isBagAt(dst) then Inv.SetStatus(L.INV_NOT_A_BAG) return end
     if src.kind == "bag" and dstId == 0 and Inv.ContainerUsed(src.container) > 0 then
       Inv.SetStatus(L.INV_BAG_NOT_EMPTY)
       return

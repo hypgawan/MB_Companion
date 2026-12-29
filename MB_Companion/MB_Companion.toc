@@ -5,9 +5,9 @@
 ## Notes-deDE: Begleiter für MultiBot Chatless: Botgruppe, Handwerk, Inventar, Bank, Handel und Ausrüstung (benötigt MultiBot Chatless + mod-multibot-bridge).
 ## Notes-esES: Compañero de MultiBot Chatless: grupo de bots, artesanía, inventario, banco, comercio y equipo (requiere MultiBot Chatless + mod-multibot-bridge).
 ## Author: hypgawan
-## Version: 0.8.1
+## Version: 1.1.3
 ## Dependencies: MultiBot
-## SavedVariables: MB_CompanionDB, MBCrafterDB
+## SavedVariables: MB_CompanionDB
 
 Libs\LibStub\LibStub.lua
 Libs\AceLocale-3.0\AceLocale-3.0.lua
@@ -25,6 +25,7 @@ Widgets.lua
 Bridge\Bridge.lua
 Bridge\BridgeCraft.lua
 Bridge\BridgeInventory.lua
+Bridge\BridgeProtocol.lua
 Bridge\BridgeProbe.lua
 Bridge\BridgeInstall.lua
 
