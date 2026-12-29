@@ -263,7 +263,7 @@ L["R_NO_SESSION"] = "Sitzung nicht verfügbar."
 -- MultiBot / bridge of December 2026
 L["INV_TRADE_ADDED_ENCHANT"] = "Zum Platz „wird nicht gehandelt“ hinzugefügt (seelengebunden, nur zum Verzaubern): %s"
 L["TIP_TRADE_ENCHANT"] = "Platz „wird nicht gehandelt“: Der Gegenstand bleibt beim Bot, Ihr könnt ihn verzaubern."
-L["R_VERSION"] = "MultiBot oder mod-multibot-bridge ist zu alt: beide aktualisieren (Version vom 17. Dezember 2026 oder neuer)."
+L["R_VERSION"] = "MultiBot oder mod-multibot-bridge ist zu alt: beide auf die neueste Version aktualisieren."
 L["R_INCOMPLETE"] = "Das Inventar wurde unvollständig empfangen; bitte aktualisieren."
 L["R_TRADE_ACTIVE"] = "Der Bot hat einen offenen Handel: zuerst schließen."
 L["R_SALE_UNVERIFIED"] = "Der Server konnte den letzten Verkauf nicht bestätigen: Taschen und Geld des Bots prüfen."

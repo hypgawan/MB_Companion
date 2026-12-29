@@ -264,7 +264,7 @@ L["R_NO_SESSION"] = "Sesión no disponible."
 -- MultiBot / bridge of December 2026
 L["INV_TRADE_ADDED_ENCHANT"] = "Añadido a la casilla «no se comerciará» (ligado, solo para encantar): %s"
 L["TIP_TRADE_ENCHANT"] = "Casilla «no se comerciará»: el objeto se queda con el bot, puedes encantarlo."
-L["R_VERSION"] = "MultiBot o mod-multibot-bridge es demasiado antiguo: actualiza ambos (versión del 17 de diciembre de 2026 o posterior)."
+L["R_VERSION"] = "MultiBot o mod-multibot-bridge es demasiado antiguo: actualiza ambos a la última versión."
 L["R_INCOMPLETE"] = "El inventario se recibió incompleto; actualiza."
 L["R_TRADE_ACTIVE"] = "El bot tiene un comercio abierto: ciérralo primero."
 L["R_SALE_UNVERIFIED"] = "El servidor no pudo confirmar la última venta: comprueba las bolsas y el dinero del bot."

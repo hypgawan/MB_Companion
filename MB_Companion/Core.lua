@@ -6,7 +6,7 @@
 ------------------------------------------------------------------------
 MB_Companion = MB_Companion or {}
 local ns = MB_Companion
-ns.version = "1.2.0"
+ns.version = "1.1.3"
 
 ------------------------------------------------------------------------
 -- Localisation: strings live in Locales/*.lua (AceLocale-3.0).

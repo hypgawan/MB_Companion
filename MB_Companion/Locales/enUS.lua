@@ -267,7 +267,7 @@ L["R_NO_SESSION"] = "Session unavailable."
 -- MultiBot / bridge of December 2026
 L["INV_TRADE_ADDED_ENCHANT"] = "Added to the \"will not be traded\" slot (soulbound, enchanting only): %s"
 L["TIP_TRADE_ENCHANT"] = "\"Will not be traded\" slot: the item stays with the bot, you can enchant it."
-L["R_VERSION"] = "MultiBot or mod-multibot-bridge is too old: update both (version of December 17, 2026 or later)."
+L["R_VERSION"] = "MultiBot or mod-multibot-bridge is too old: update both to their latest version."
 L["R_INCOMPLETE"] = "The inventory was received incomplete; refresh."
 L["R_TRADE_ACTIVE"] = "The bot has a trade open: close it first."
 L["R_SALE_UNVERIFIED"] = "The server could not confirm the last sale: check the bot's bags and money."

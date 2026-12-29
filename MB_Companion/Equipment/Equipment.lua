@@ -169,7 +169,12 @@ function Eq.Refresh(bot)
   end
   -- MultiBot's own request, data only: it keeps track of the last inspected unit (its talent window
   -- relies on it) and refuses, "busy", while the player inspects somebody else.
-  local guid, why = MultiBot.RequestUnitInspection(unit, true)
+  local inspect = MultiBot.RequestUnitInspection
+  if not inspect then                      -- MultiBot older than December 24, 2026
+    Inv.SetStatus(ns.L.R_VERSION)
+    return false
+  end
+  local guid, why = inspect(unit, true)
   st.reachable = (guid or why == "busy") and true or false
   if not guid then
     Eq.pending = nil
